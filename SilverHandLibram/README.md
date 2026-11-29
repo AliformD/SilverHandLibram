@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.4.0 (Step 6).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing**, **SP Test** and **Lessons** tabs work.
+Status: **0.5.0 (Step 7).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing**, **Sim Lab**, **SP Test** and **Lessons** tabs work.
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
@@ -39,7 +39,7 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 | **Spells** | Damage per mana and damage per second for every attack and rank you know ✅ | Step 4 |
 | **Healing** | Healing per mana and healing per second for every heal and rank you know ✅ | Step 4 |
 | **Tank** | Armor, defense, dodge, parry, block, avoidance | Step 8 |
-| **Sim Lab** | Try stats and items; your own stat weights | Step 7 |
+| **Sim Lab** | Try stats and items; your own stat weights for Ret and Holy (Prot comes with the Tank tab) ✅ | Step 7 |
 | **SP Test** | How much spell power each Seal, strike, spell and heal really gets ✅ | Step 6 |
 | **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
 | **Lessons** | Simple guides: Seals, Judgement, seal twisting, hit and crit, mana, stats ✅ | Step 5 |
@@ -68,6 +68,17 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 - 🔶 Guesses for now: 14 attack power = 1 DPS, Seal of Command goes off 7 times a minute, Seal damage
   can't crit, Judgement crits for double.
 - The **What is a Seal?** button opens the lesson.
+
+## Sim Lab tab
+
+- Pick **Ret (damage)** or **Holy (healing)** at the top.
+- Move a slider to add or take away a stat. Or **shift-click any item** (bags, chat, loot) while the
+  Sim Lab is open: its stats go on the sliders (minus the item you wear there), and a weapon is swapped in.
+- Ret shows damage per second on one monster: weapon swings + your best Seal with Judgement + Holy Strike.
+- Holy shows healing in one 3 minute fight: your best heal for your mana, until time or mana runs out.
+- **Stat weights**: how much 1 point of each stat is worth to YOU (Strength = 1.00 for Ret,
+  Healing = 1.00 for Holy). Click the **Pawn scale** row to copy it for the Pawn addon.
+- Spell power uses your **SP Test** results if you saved any, otherwise a guess 🟡.
 
 ## SP Test tab
 

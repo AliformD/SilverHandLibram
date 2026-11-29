@@ -2,7 +2,7 @@
 ## Title: |cfff58cbaSilver Hand Libram|r
 ## Notes: Paladin helper for WoW Forever: Seals, damage and healing per mana, tank numbers, a Sim Lab, a spell power test and inspect. Type /shl.
 ## Author: Silver Hand Libram
-## Version: 0.4.0
+## Version: 0.5.0
 ## Category: Paladin
 ## IconTexture: Interface\Icons\Spell_Holy_HolyBolt
 ## AddonCompartmentFunc: SilverHandLibram_OnCompartmentClick
@@ -20,6 +20,7 @@ Math/HitCrit.lua
 Math/Spells.lua
 Math/Seals.lua
 Math/SPTest.lua
+Math/SimLab.lua
 GameCheck.lua
 UI/Widgets.lua
 UI/Window.lua
@@ -30,3 +31,4 @@ UI/HealingTab.lua
 UI/SealsTab.lua
 UI/LessonsTab.lua
 UI/CoefTab.lua
+UI/SimLabTab.lua
