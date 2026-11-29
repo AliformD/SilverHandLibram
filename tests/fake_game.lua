@@ -247,7 +247,7 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  local built = { spells = true, healing = true, seals = true, lessons = true }
+  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true }
   if not built[id] then
     check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
   else
@@ -531,6 +531,71 @@ check(le.shown == ns.LESSONS[#ns.LESSONS].id, "and opens again next time")
 for _, l in ipairs(ns.LESSONS) do
   check(l.lore and #l.lore > 10 and l.icon and l.title, l.id .. ": has a title, icon and lore line")
 end
+
+---------------------------------------------------------------------------
+-- Step 6: SP Test tab
+---------------------------------------------------------------------------
+local SPT = ns.SPTest
+shl("test")
+local ct = F.pages.coef
+check(ct:IsShown() and ct.list and ct.comingSoon == nil, "SP Test is a real tab now")
+rows = rowsOf(ct)
+check(rows[1].data.header and #rows > 5, "SP Test lists things to measure")
+local found = {}
+for _, t in ipairs(SPT.Targets()) do found[t.key] = t end
+check(found["Seal of Righteousness:swing"] and found["Seal of Righteousness:judge"] and found["Holy Strike:damage"]
+  and found["Holy Light:heal"] and found["Holy Shock:heal"] and found["Holy Shock:damage"] and not found["Lay on Hands:heal"],
+  "targets: Seal parts, Holy Strike, heals, Holy Shock both ways, not Lay on Hands")
+check(found["Holy Light:heal"].rank == 2, "uses your highest rank (Holy Light 2)")
+check(SPT.Result(found["Holy Light:heal"]).verdict == "wait", "before reading: waiting")
+
+-- In combat: refuses, with a reason.
+COMBAT = true
+local n, err = SPT.Read("before")
+check(n == nil and err:find("combat", 1, true), "in combat: can't read (" .. tostring(err) .. ")")
+COMBAT = false
+
+ct.before._scripts.OnClick()
+check(ct.msg._text:find("Saved", 1, true) and SPT.Snapshot("before").spell == 0, "Read Before saves the numbers")
+-- Same gear: "didn't change".
+ct.after._scripts.OnClick()
+check(SPT.Result(found["Holy Light:heal"]).verdict == "same", "same gear: says your power didn't change")
+ct.save._scripts.OnClick()
+check(ct.msg._text:find("Nothing good enough", 1, true), "nothing to save yet")
+
+-- Put on gear: +50 spell power, +60 healing. Tooltips go up.
+local oldSor, oldHl = SPELLS[21084].desc, SPELLS[639].desc
+SPELLS[21084].desc = oldSor:gsub("2 to 8", "6 to 14")
+SPELLS[639].desc = "Heals a friendly target for 104 to 118."
+GetSpellBonusDamage = function() return 50 end
+GetSpellBonusHealing = function() return 60 end
+ct.after._scripts.OnClick()
+local r = SPT.Result(found["Seal of Righteousness:swing"])
+near(r.coef, 0.1, "Righteousness per swing: +5 ÷ 50 spell power = 0.100")
+near(r.margin, 0.02, "± 1 ÷ 50 = 0.02")
+check(r.verdict == "ok" and r.gameFiles, "ok, and shows the game files number")
+r = SPT.Result(found["Holy Light:heal"])
+near(r.coef, 28 / 60, "Holy Light: +28 ÷ 60 healing")
+check(SPT.Result(found["Holy Strike:damage"]).coef == 0, "Holy Strike tooltip didn't change: 0")
+rows = rowsOf(ct)
+for _, rr in ipairs(rows) do if rr.data.tooltip then tlines = {}; rr.data.tooltip(GameTooltip) end end
+for _, rr in ipairs(rows) do
+  if rr.data.name == "Seal of Righteousness" and rr.data.sub:find("per swing", 1, true) then
+    check(rr.cols[4]._text == ns.fmt(0.1, 3) and rr.cols[3]._text == "+5.0", "row shows +5 and 0.1 per SP (" .. rr.cols[3]._text .. ", " .. rr.cols[4]._text .. ")")
+  end
+end
+ct.save._scripts.OnClick()
+check(SPT.Saved("Seal of Righteousness:swing") and math.abs(SPT.Saved("Seal of Righteousness:swing").coef - 0.1) < 1e-9, "Save results keeps it")
+check(SPT.Saved("Holy Light:heal").rank == 2, "saved with its rank")
+ct.clear._scripts.OnClick()
+check(SPT.Snapshot("before") == nil and SPT.Saved("Holy Light:heal"), "Start over clears the readings, keeps saved results")
+SPT.Forget("Holy Light:heal")
+check(SPT.Saved("Holy Light:heal") == nil, "Forget removes a saved result")
+
+SPELLS[21084].desc, SPELLS[639].desc = oldSor, oldHl
+GetSpellBonusDamage = function() return 0 end
+GetSpellBonusHealing = function() return 0 end
+ns.refresh("test")
 
 ---------------------------------------------------------------------------
 -- Libram Export helper
