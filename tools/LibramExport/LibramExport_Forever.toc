@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cfff58cbaLibram Export|r
+## Notes: Saves your Paladin's spells, talents, stats, gear and tooltips to a file so Silver Hand Libram can be built from real Forever data. Type /shlx.
+## Author: Silver Hand Libram
+## Version: 0.1.0
+## Category: Paladin
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## SavedVariables: LibramExportDB
+
+Export.lua

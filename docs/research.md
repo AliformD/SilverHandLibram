@@ -44,6 +44,89 @@ Angel's Paladin: **level 6 Dwarf**, no talents yet (talents start at level 10). 
 | Defense | 25 / 30 | 🎮 Defense exists as its own number (skill / max for your level). |
 | Also shown | Health 218, Mana 170, Str 29, Agi 19, Sta 34, Int 22, Spi 23, AP 70, Crit 4.9%, Dodge 4.1%, Armor 314, weapon 21 to 26 | Good test numbers for the Sim Lab later. |
 
+### From Angel's game file (Libram Export, November 29, build 1.60.1.71139)
+
+Angel ran the export helper at level 6. The game handed over **every Paladin talent in all 3 trees, with the tooltip for each rank**, plus the spells Angel knows. This is the best source we have. Everything below is 🎮. The raw file is kept in the project as `exports/LibramExport-2026-11-29-level6.lua`.
+
+**Big lesson for the code:** a talent's plain description is sometimes **wrong or old**. Champion of the Light's plain text says "100% of your Intellect", but its rank tooltips say 12 / 24 / 36 / 48 / 60%. Vengeance says "5%" but its ranks say 1 / 2 / 3%. **The addon must read the tooltip for the rank you have, never the plain description.**
+
+**Addon functions:**
+- `UnitDefense` is **missing** in Forever. That was the one red line in `/shl check`. The Tank tab (Step 8) needs another way to read Defense.
+- `GetRangedHitModifier` works (Judgement uses ranged hit since Nov 11).
+- Melee crit and spell crit are **different numbers** (4.2% and 4.9% for Angel). So "one crit stat" isn't the whole story; the addon will read both. ❓
+- Mana regen: 5.75 a second when not casting, 0 while casting (no Reverence yet).
+
+**Spells at level 6:**
+
+| Spell | Mana | What the tooltip says |
+|-------|------|-----------------------|
+| Judgement | 7 (6% of base mana) | 10 yd, 10 sec cooldown. "Does not consume the Seal." |
+| Seal of Righteousness R1 | 20 | Each swing +2 to 8 Holy. **"Slower weapons cause more Holy damage per swing."** Judging it: 23 to 25 Holy. |
+| Seal of the Crusader R1 | 25 | +31 attack power, attacks 40% faster but each hit does less. Judging it: target takes up to +23 Holy damage for 40 sec; your hits keep it going. |
+| Holy Strike R1 | 5 | 25% weapon damage + 2 to 4 Holy. 10 sec cooldown. |
+| Holy Light R1 / R2 | 35 / 60 | Heals 42 to 51 / 76 to 90. 2.5 sec cast. |
+| Blessing of Might R1 | 20 | +14 melee attack power for 1 hour. |
+| Devotion Aura R1 | 0 | +55 armor to the party. |
+| Divine Protection R1 | 15 | 6 sec immune, 5 min cooldown, Forbearance. |
+
+**Talent spells (rank 1, numbers at level 6):**
+- **Seal of Command** (Ret talent): 65 mana. Chance for an extra hit of **70% weapon damage** as Holy. Judging it: 46 to 51 Holy, 93 to 101 if the target is stunned.
+- **Holy Shock**: 160 mana, 10 sec cooldown. 129 to 139 damage or 110 to 118 healing.
+- **Light's Vigil**: 730 mana (!), heals the target's party for 315 to 333.
+- **Oath of Light**: lasts **1 hour** (not 5 min). Your heals on that ally get +40 (Holy Light), +11 (Flash of Light), +23 (Holy Shock).
+- **Holy Shield**: 100 mana, 10 sec cooldown. +30% block for 10 sec, **75 Holy damage per block**, 4 charges.
+- **Templar's Bulwark**: 110 mana, shield = 100% of max health for 8 sec, 5 min cooldown.
+- **Swift Judgement**: 1 min cooldown, doesn't share Judgement's cooldown.
+- **Repentance**: 60 mana, 6 sec incapacitate, 1 min cooldown.
+
+**Talents, by rank (first rank → max rank):**
+
+| Tree | Talent | Ranks |
+|------|--------|-------|
+| Holy | Spiritual Focus | 14% → 70% (5 ranks) no pushback |
+| Holy | Divine Intellect | 2% → 10% Intellect |
+| Holy | Healing Light | 4 / 8 / 12% more healing |
+| Holy | Improved Seals | 3% → **15%** Seal and Judgement damage (5 ranks) |
+| Holy | Purifying Power | Cleanse 10 / 20% cheaper, Exorcism and Holy Wrath cooldown 17 / 33% shorter |
+| Holy | Reverence | 15 / 30% of mana regen while casting |
+| Holy | Illumination | 20% → 100% chance, refund 50% of base cost on a heal crit |
+| Holy | Divine Favor | next heal is a sure crit, 2 min cooldown |
+| Holy | Infusion of Light | next Holy Light 0.5 / 1.0 sec faster |
+| Holy | Divine Precision | 4 / 8% Holy spell hit |
+| Holy | Consecrated Ground | 5 / 10% |
+| Holy | Holy Power | crit heals +10% → +50% |
+| Holy | Boundless Light | Holy Shock crit +15 / 30% (allies without your Oath) |
+| Prot | Redoubt | +6% → **+30%** block chance (sites said 20%; the game says 30%) |
+| Prot | Precision | 1 / 2 / 3% hit |
+| Prot | Toughness | 2% → 10% armor from items |
+| Prot | Guardian's Favor | Blessing of Protection 1 / 2 min shorter |
+| Prot | Sacred Duty | 30 / 60 sec off Divine Shield, Divine Protection, Templar's Bulwark |
+| Prot | Improved Hammer of Justice | 5 / 10 / 15 sec shorter |
+| Prot | Improved Righteous Fury | 3 / 6 / 9% less damage taken |
+| Prot | Anticipation | +4 → **+20 Defense** |
+| Prot | Reckoning | 8% → 40% after a block, 20% → 100% after a crit; stores 4 attacks |
+| Prot | Stoicism | 10 / 20% shorter stuns |
+| Prot | Shield Specialization | 15 / 30% block value; 50 / 100% chance for 4% mana on block |
+| Prot | Iron Creed | Holy Strike threat 10 / 20 / 30%; 2 / 4 / 6% less damage for 6 sec |
+| Prot | Shieldsworn | Holy Strike 4 sec faster, hits with your shield |
+| Ret | Deflection | 1% → 5% parry |
+| Ret | Benediction | 2% → 10% cheaper instant spells |
+| Ret | Improved Judgement | Judgement cooldown 1 / 2 sec shorter |
+| Ret | Conviction | 2 / 4 / 6% crit, all spells and attacks |
+| Ret | Holy Conduit | Consecration, Holy Wrath, Exorcism, Hammer of Wrath 20 / 40% cheaper |
+| Ret | Divine Strength | 2% → 10% Strength |
+| Ret | Sanctified Judgement | 33 / 66 / 100% chance to refund 20 / 40 / 60% of the Seal's cost |
+| Ret | Vindication | target loses 5 / 10 / 15 attack power |
+| Ret | Pursuit of Justice | 8 / 15% speed |
+| Ret | Eye for an Eye | 5 / 10% of crit damage reflected |
+| Ret | Two-Handed Weapon Spec | 2 / 4 / 6% Physical and Holy damage; 7 / 14 / 20% less threat |
+| Ret | Sacred Arbiter | Holy Strike +20%, refreshes Judgements |
+| Ret | Vengeance | +1 / 2 / 3% per stack after a crit, **5 stacks**, 30 sec |
+| Ret | Champion of the Light | **12 / 24 / 36 / 48 / 60% of Intellect** as spell damage; Hammer of Wrath 0.2 → 1.0 sec faster |
+| Ret | Unsealed Wrath | the text in Section 4 is exactly right |
+
+This settles most of the open questions in Section 8: Vengeance is 5 stacks, Champion of the Light is 60% at max rank, and Unsealed Wrath stores "your active Seal" (any Seal).
+
 ---
 
 ## 2. Does spell power help Paladins in Forever? **Yes. For all 3 specs.**
@@ -97,7 +180,7 @@ Think of it like a stamp on your weapon. Each hit leaves the stamp's mark.
 - ✅ **Nov 11:** Judgement is now a **ranged attack**. It uses your ranged hit chance and doesn't trigger melee effects.
 - ✅ **Nov 13:** except **Judgement of Command**, which counts as melee again.
 - ✅ **Nov 25:** Judgement debuffs on enemies refresh from your attacks again.
-- 🟡 Judgement has a 10 second cooldown and a 10 yard range. 🧪
+- 🎮 Judgement has a 10 second cooldown, a 10 yard range, and costs 6% of your base mana.
 
 ### The Seals
 
@@ -194,7 +277,7 @@ Stat priority (🟡 MmonsteR, Nov 24): Healing > Intellect > Crit > MP5 > Spirit
 - ✅ **Seal of Fury** is the tank Seal (Section 3).
 - ✅ **Templar's Bulwark**: absorb shield equal to 100% of your max health for 8 sec, 5 min cooldown. Uses Forbearance.
 - ☑️ **Holy Shield**: 30% more block chance for 10 sec. Needs Templar's Bulwark.
-- ☑️ **Redoubt**: 10% chance when hit to raise block chance, up to +20%.
+- 🎮 **Redoubt**: 10% chance when hit to raise block chance, up to **+30%** (game file; sites said 20%).
 - ☑️ **Shield Specialization**: up to 30% more block value; blocks can restore 4% max mana (once per 3 sec).
 - ✅ **Anticipation**: up to **+20 Defense** (Classic was 10).
 - ☑️ **Improved Righteous Fury**: 3 / 6 / 9% less damage taken (no longer threat).
@@ -267,12 +350,13 @@ I read the whole Shaman addon (read only, nothing changed). These parts are **no
 ## 8. Open questions (things sites disagree on)
 
 1. Seal of Righteousness: 7.65% or 10% spell power (one-hand)? 🧪
-2. Champion of the Light: is it really 60% of Intellect at max rank on live? 🧪
-3. Vengeance: 3 stacks or 5? (Newest sources say 5.) 🧪
-4. Unsealed Wrath: which Seals can be stored? 🧪
+2. ~~Champion of the Light: 60% at max rank?~~ **Yes** 🎮 (rank tooltips, Nov 29).
+3. ~~Vengeance: 3 stacks or 5?~~ **5 stacks, 1 / 2 / 3% each** 🎮.
+4. ~~Unsealed Wrath: which Seals?~~ **"Your active Seal"**, so any 🎮.
 5. Seal of Fury: how much damage per swing at your rank? (One site says 35, another says 6.) 🧪
 6. Does the Defense / block / avoidance math work like Classic? ❓ Needs testing.
-7. Judgement cooldown and mana cost. 🧪
+7. ~~Judgement cooldown and mana cost.~~ **10 sec, 6% of base mana (7 at level 6)** 🎮.
+8. How to read Defense, since `UnitDefense` is missing in Forever. ❓ (for Step 8)
 
 ---
 
