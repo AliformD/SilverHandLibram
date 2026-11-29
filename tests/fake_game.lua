@@ -36,6 +36,9 @@ local function newObj(kind)
         self._events[e] = true
       end,
       StartMoving = function() end, StopMovingOrSizing = function() end,
+      SetValue = function(self, v) self._value = v end,
+      GetValue = function(self) return self._value or 0 end,
+      SetMinMaxValues = function(self, lo, hi) self._min, self._max = lo, hi end,
     }
     if special[k] then return special[k] end
     if type(k) == "string" and k:match("^[a-z_]") then return nil end  -- unset fields are nil, like in the game
@@ -177,6 +180,18 @@ C_UnitAuras = {
   end,
 }
 C_Item = { GetItemStats = function() return {} end }
+-- Items you can "shift-click" in the Sim Lab tests. MADE UP test items.
+ITEMS = {}
+ITEM_SLOT = {}
+C_TooltipInfo.GetHyperlink = function(link) return ITEMS[link] end
+C_Item.GetItemInfoInstant = function(link) return 1, "Weapon", "Two-Hand", ITEM_SLOT[link] or "INVTYPE_HEAD" end
+function hooksecurefunc(name, fn)
+  local old = _G[name]
+  _G[name] = function(...) local r = { old(...) }; fn(...); return unpack(r) end
+end
+function HandleModifiedItemClick(link) return false end
+SHIFT = false
+function IsModifiedClick() return SHIFT end
 -- No talents before level 10: the talent reader answers "no config".
 C_ClassTalents = { GetActiveConfigID = function() return nil end }
 C_Traits = { GetConfigInfo = function() return nil end }
@@ -247,7 +262,7 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true }
+  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true, simlab = true }
   if not built[id] then
     check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
   else
@@ -596,6 +611,123 @@ SPELLS[21084].desc, SPELLS[639].desc = oldSor, oldHl
 GetSpellBonusDamage = function() return 0 end
 GetSpellBonusHealing = function() return 0 end
 ns.refresh("test")
+
+---------------------------------------------------------------------------
+-- Step 7: Sim Lab (Ret and Holy)
+---------------------------------------------------------------------------
+local SM = ns.SimMath
+ns.db().coefSaved = {}   -- forget the made-up SP Test results from above
+shl("sim")
+local sl = F.pages.simlab
+check(sl:IsShown() and sl.list and sl.comingSoon == nil, "Sim Lab is a real tab now")
+check(ns.db().simMode == nil and sl.modeButtons.ret, "starts in Ret mode")
+rows = rowsOf(sl)
+check(rows[1].data.header:find("Damage per second", 1, true), "Ret: damage per second")
+local p0 = ns.Profile.Player()
+check(p0.str == 29 and p0.int == 22 and p0.regenCasting == 0, "profile reads Strength, Intellect and mana regen")
+local base = SM.Apply(p0, SM.Empty())
+local ret = SM.Ret(base)
+local land, critF = 0.91, 1 + 0.04213
+near(ret.parts[1].dps, 23.5 * land * critF / 3.1, "weapon swings: 23.5 avg × 91% land × crit ÷ 3.1 sec")
+check(ret.sealKey == "SOC", "Ret uses your best Seal (Command, now that it's learned)")
+local partsNamed = {}
+for _, part in ipairs(ret.parts) do partsNamed[part.key] = part end
+check(partsNamed.seal and partsNamed.hs, "Ret counts the Seal and Holy Strike")
+local sum = 0
+for _, part in ipairs(ret.parts) do sum = sum + part.dps end
+near(ret.total, sum, "total = all parts")
+
+-- +10 Strength = +20 attack power = +4.43 damage per swing.
+sl.sliders.str:Set(10, true)
+check(sl.add.str == 10, "the Strength slider changes the Sim Lab")
+local q = SM.Apply(p0, sl.add)
+near(q.attackPower, (p0.attackPower or 0) + 20, "+10 Strength = +20 attack power")
+near(SM.Swings(q), (23.5 + 20 / 14 * 3.1) * land * critF / 3.1, "swings with +20 attack power")
+rows = rowsOf(sl)
+local total
+for _, r in ipairs(rows) do if r.data.name == "Total" then total = r end end
+check(total and total.cols[3]._text:find("^%+"), "Total shows a gain (" .. (total and total.cols[3]._text or "?") .. ")")
+local whyRow = false
+for _, r in ipairs(rows) do if r.data.name and r.data.name:find("Strength × 2", 1, true) then whyRow = true end end
+check(whyRow, "What changed: explains Strength -> attack power")
+
+-- Stat weights.
+local w = SM.Weights(p0, "ret", SM.Empty())
+local wb = {}
+for _, r in ipairs(w.rows) do wb[r.stat.key] = r end
+near(wb.str.weight, 1, "Strength = 1.00")
+check(wb.sp.weight > 0 and wb.hit.weight > 0 and wb.crit.weight > 0 and wb.ap.weight > 0, "spell power, hit, crit and attack power all help Ret")
+near(wb.ap.weight, 0.5, "1 attack power = half a Strength")
+local pawn = SM.PawnString(w)
+check(pawn:find('"Silver Hand Ret"', 1, true) and pawn:find("Class=Paladin", 1, true) and pawn:find("Strength=1.00", 1, true), "Pawn string: " .. pawn)
+for _, r in ipairs(rows) do
+  if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end
+  if r.data.name == "Pawn scale (click to copy)" then r._scripts.OnClick(r) end
+end
+check(sl.copy:IsShown() and sl.copy.edit._text:find("Pawn", 1, true), "clicking the Pawn row opens the copy box")
+sl.copy.close._scripts.OnClick()
+check(not sl.copy:IsShown(), "Close hides it")
+
+-- Hit cap: with +10% hit, more hit does nothing.
+local capped = SM.Weights(p0, "ret", { hit = 10 })
+for _, r in ipairs(capped.rows) do
+  if r.stat.key == "hit" then check(math.abs(r.gain) < 1e-9, "past the hit cap, hit is worth 0") end
+end
+
+-- A saved SP Test result is used instead of the guess.
+check(select(2, SM.Coef("Holy Strike:damage")) == "guess", "Holy Strike: guess until you test it")
+ns.db().coefSaved["Holy Strike:damage"] = { coef = 0.5, margin = 0.01 }
+check(SM.Coef("Holy Strike:damage") == 0.5 and select(2, SM.Coef("Holy Strike:damage")) == "your SP Test", "your SP Test wins")
+ns.db().coefSaved["Holy Strike:damage"] = nil
+
+-- Reset.
+sl.reset._scripts.OnClick()
+check(sl.add.str == 0 and sl.sliders.str:Get() == 0, "Reset puts everything back")
+
+-- Try an item (shift-click).
+local sword = "|Hitem:77|h[Test Greatsword]|h"
+ITEMS[sword] = { lines = { { leftText = "Test Greatsword" }, { leftText = "30 - 50 Damage", rightText = "Speed 3.40" },
+  { leftText = "+5 Strength" }, { leftText = "+3 Stamina" }, { leftText = "Equip: Increases spell power by 7." } } }
+ITEM_SLOT[sword] = "INVTYPE_2HWEAPON"
+SHIFT = true
+HandleModifiedItemClick(sword)
+SHIFT = false
+check(sl.tried and sl.tried.name == "Test Greatsword" and sl.tried.slot == 16, "shift-click tries the item in the main hand")
+check(sl.add.str == 5 and sl.add.sp == 7 and sl.add.heal == 7 and sl.weapon.min == 30 and sl.weapon.speed == 3.4,
+  "item stats go on the sliders, and the weapon is swapped")
+check(sl.item._text:find("Test Greatsword", 1, true) and sl.item._text:find("Stamina", 1, true), "says what's tried and what isn't counted")
+q = SM.Apply(p0, sl.add, sl.weapon)
+check(q.weaponSpeed == 3.4 and q.weaponMin > 30, "tried weapon + your attack power")
+rows = rowsOf(sl)
+check(ns.UI.IsShowing("simlab"), "still on the Sim Lab")
+local notLoaded = "|Hitem:78|h[Not Loaded]|h"
+check(SM and not ns.Tabs.simlab.TryItem(sl, notLoaded) and sl.item._text:find("loading", 1, true), "item not loaded yet: says so")
+sl.itemClear._scripts.OnClick()
+check(sl.tried == nil and sl.weapon == nil, "Take item off clears it")
+shl("spells")
+SHIFT = true
+HandleModifiedItemClick(sword)
+SHIFT = false
+check(sl.tried == nil, "shift-click does nothing when the Sim Lab isn't open")
+
+-- Holy mode.
+shl("sim")
+sl.modeButtons.holy._scripts.OnClick()
+check(ns.db().simMode == "holy", "Holy button switches mode")
+rows = rowsOf(sl)
+check(rows[1].data.header:find("Healing in one 3 min fight", 1, true), "Holy: healing in one fight")
+local h = SM.Holy(SM.Apply(p0, SM.Empty()))
+check(h.heal and h.total > 0 and h.casts > 0, "Holy picks a heal and counts casts (" .. tostring(h.heal) .. ")")
+near(h.mana, 170, "mana for the fight = your 170 (no regen while casting)")
+w = SM.Weights(p0, "holy", SM.Empty())
+wb = {}
+for _, r in ipairs(w.rows) do wb[r.stat.key] = r end
+near(wb.heal.weight, 1, "Holy: Healing = 1.00")
+check(wb.int.weight > 0 and wb.mp5.weight > 0, "Intellect and mana per 5 help when mana runs out")
+check(SM.PawnString(w):find('"Silver Hand Holy"', 1, true), "Holy Pawn scale")
+for _, r in ipairs(rows) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
+sl.modeButtons.ret._scripts.OnClick()
+check(ns.db().simMode == "ret", "back to Ret")
 
 ---------------------------------------------------------------------------
 -- Libram Export helper

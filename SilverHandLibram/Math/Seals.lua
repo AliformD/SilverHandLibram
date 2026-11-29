@@ -32,7 +32,10 @@ end
 -- Works out one Seal. Returns c (a table of numbers) or nil, why.
 --   e = { seal, rank, parts } from SealData.Known()
 --   judgement = the Judgement rank (or nil if you don't know it yet)
-function M.Calc(e, p, judgement)
+--   extra = (Sim Lab only) damage to add from more spell power:
+--           { swing = +x per swing, judge = +y per Judgement, proc = +z per Command hit }
+function M.Calc(e, p, judgement, extra)
+    extra = extra or {}
     local seal, rank, parts = e.seal, e.rank, e.parts
     if not rank then return nil, "not learned yet" end
     if seal.kind ~= "damage" then return nil, "doesn't add damage" end
@@ -52,13 +55,13 @@ function M.Calc(e, p, judgement)
     if parts.weaponPct then
         -- Seal of Command: a chance on each swing for an extra hit.
         c.chance = math.min(1, R.commandPpm * c.speed / 60)
-        c.procHit = c.weaponAvg * parts.weaponPct / 100
+        c.procHit = c.weaponAvg * parts.weaponPct / 100 + (extra.proc or 0)
         c.perSwing = c.chance * c.procHit * c.meleeCritFactor
         c.sealPerMin = c.perSwing * c.swings * c.land
         c.how = "command"
     elseif parts.swing then
         -- Righteousness / Fury: a little Holy damage on every swing.
-        c.perSwing = ((parts.swing.min or 0) + (parts.swing.max or 0)) / 2
+        c.perSwing = ((parts.swing.min or 0) + (parts.swing.max or 0)) / 2 + (extra.swing or 0)
         c.sealPerMin = c.perSwing * c.swings * c.land
         c.how = "flat"
     elseif parts.ap then
@@ -77,7 +80,7 @@ function M.Calc(e, p, judgement)
     c.judgeMana = judgement and judgement.mana or 0
     c.judgeLand = H.RangedLand(p)
     if parts.judge then
-        c.judgeAvg = ((parts.judge.min or 0) + (parts.judge.max or 0)) / 2
+        c.judgeAvg = ((parts.judge.min or 0) + (parts.judge.max or 0)) / 2 + (extra.judge or 0)
         c.judgeHit = c.judgeAvg * c.judgeLand * c.meleeCritFactor
     else
         c.judgeAvg, c.judgeHit = 0, 0
