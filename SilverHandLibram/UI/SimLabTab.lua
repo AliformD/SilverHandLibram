@@ -2,7 +2,7 @@
 --
 -- Left: sliders. Move one to add (or take away) a stat, or shift-click an
 -- item anywhere (bags, chat, loot) to try it on.
--- Right: your damage (Ret) or healing (Holy) now and with the changes,
+-- Right: your damage (Ret), healing (Holy) or toughness (Prot) now and with the changes,
 -- what changed in plain words, and your stat weights with a Pawn scale.
 -- The math is in Math/SimLab.lua.
 
@@ -32,14 +32,14 @@ function T.Build(page)
     page.modeButtons = {}
     local x = 0
     for _, m in ipairs(ns.SimMath.MODES) do
-        local b = W.Button(page, m.name, 120)
+        local b = W.Button(page, m.name, 58)
         b:SetPoint("TOPLEFT", x, 0)
         b:SetScript("OnClick", function()
             ns.db().simMode = m.id
             T.Update(page)
         end)
         page.modeButtons[m.id] = b
-        x = x + 124
+        x = x + 62
     end
     page.reset = W.Button(page, "Reset", LEFT_W - x)
     page.reset:SetPoint("TOPLEFT", x, 0)
@@ -57,10 +57,9 @@ function T.Build(page)
                 T.Update(page)
             end,
         })
-        s:SetPoint("TOPLEFT", 0, y)
         page.sliders[st.key] = s
-        y = y - 24
     end
+    y = -28 - 24 * 7   -- room for 7 sliders (the most any mode shows)
 
     -- Trying an item.
     page.item = W.Text(page, "GameFontHighlightSmall", nil, "LEFT")
@@ -132,9 +131,28 @@ local function diffText(a, b, unit)
     return (d >= 0 and "+" or "") .. money(d, unit) .. pct
 end
 
+-- Shows only the sliders this mode uses, top to bottom.
+local function placeSliders(page, m)
+    local on = {}
+    for _, key in ipairs(m.sliders) do on[key] = true end
+    local y = -28
+    for _, st in ipairs(ns.SimMath.STATS) do
+        local s = page.sliders[st.key]
+        s:ClearAllPoints()
+        if on[st.key] then
+            s:SetPoint("TOPLEFT", 0, y)
+            s:Show()
+            y = y - 24
+        else
+            s:Hide()
+        end
+    end
+end
+
 function T.Update(page)
     local SM = ns.SimMath
     local m = SM.MODE_BY_ID[mode()]
+    placeSliders(page, m)
     for id, b in pairs(page.modeButtons) do
         if b.LockHighlight then if id == m.id then b:LockHighlight() else b:UnlockHighlight() end end
         if b.SetEnabled then b:SetEnabled(id ~= m.id) end
@@ -178,6 +196,27 @@ function T.Update(page)
         rows[#rows + 1] = { name = "Total", sub = "everything added up", nameColor = W.GOLD, icon = ns.UI.APP_ICON,
             cols = { f(nowScore, 1), f(withScore, 1), diffText(nowScore, withScore, "DPS") },
             colColors = { W.WHITE, W.WHITE, withScore >= nowScore and W.GREEN or W.RED } }
+    elseif m.id == "prot" then
+        local c, cw = now, with
+        rows[#rows + 1] = { header = "Against a monster your level (🔶 Classic rules)" }
+        local function line(name, sub, icon, a, b, dec, unit)
+            unit = unit or ""
+            rows[#rows + 1] = { name = name, sub = sub, icon = icon,
+                cols = { f(a, dec) .. unit, f(b, dec) .. unit, diffText(a, b) } }
+        end
+        line("Health", "Stamina gives 10 each 🟡", "Interface\\Icons\\Spell_Holy_WordFortitude", c.health, cw.health, 0)
+        line("Armor", "takes this much off each hit", "Interface\\Icons\\INV_Shield_06", c.armorPct, cw.armorPct, 1, "%")
+        line("Avoidance", "miss + dodge + parry", "Interface\\Icons\\Spell_Nature_Invisibilty", c.avoid, cw.avoid, 1, "%")
+        line("Chance to be crit", "Defense lowers it", "Interface\\Icons\\Ability_Defend", c.critAgainst, cw.critAgainst, 1, "%")
+        line("Swings to kill you", "from a monster your level", "Interface\\Icons\\Ability_Warrior_Revenge", c.hitsToKill, cw.hitsToKill, 1)
+        rows[#rows + 1] = { name = "Effective health", sub = "raw damage it takes to kill you", nameColor = W.GOLD, icon = ns.UI.APP_ICON,
+            cols = { f(nowScore), f(withScore), diffText(nowScore, withScore) },
+            colColors = { W.WHITE, W.WHITE, withScore >= nowScore and W.GREEN or W.RED },
+            tooltip = function(tt)
+                tt:AddLine("Effective health", 1, 1, 1)
+                W.AddMath(tt, ns.TankMath.Lines(cw))
+                W.AddNote(tt, "🔶 Old Classic tank rules and a guessed monster hit size, until we test them in Forever. Your armor, dodge, parry and block come from the game.")
+            end }
     else
         local h, hw = now, with
         rows[#rows + 1] = { header = ("Healing in one %s fight"):format(f((h.secs or 180) / 60) .. " min") }

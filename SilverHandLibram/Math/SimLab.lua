@@ -10,7 +10,8 @@
 --          + Judgement every 10 sec + Holy Strike every time it's ready.
 --   Holy = healing in one fight (3 min): your best heal for your mana,
 --          cast until the fight ends or your mana runs out.
---   (Prot comes with the Tank tab.)
+--   Prot = effective health: how much raw monster damage it takes to kill
+--          you, after armor, avoidance, blocks and crits (Math/Tank.lua).
 --
 -- Your real numbers always come from the game. Only the "what if" rules
 -- below are guesses (🔶 Classic, 🟡 one site), and the SP Test replaces the
@@ -78,15 +79,30 @@ S.STATS = {
       icon = "Interface\\Icons\\Ability_Marksmanship" },
     { key = "mp5",  label = "Mana per 5 sec", min = 0, max = 30, step = 1, pawn = "Mp5", wstep = 5,
       icon = "Interface\\Icons\\INV_Potion_76" },
+    { key = "sta",  label = "Stamina",      min = -50, max = 100, step = 1, pawn = "Stamina", wstep = 10,
+      icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
+    { key = "armor", label = "Armor",       min = -300, max = 1000, step = 10, pawn = "Armor", wstep = 100,
+      icon = "Interface\\Icons\\INV_Shield_06" },
+    { key = "def",  label = "Defense",      min = -20, max = 60, step = 1, pawn = "DefenseRating", wstep = 5,
+      icon = "Interface\\Icons\\Ability_Defend" },
+    { key = "dodge", label = "Dodge chance", min = -5, max = 10, step = 1, unit = "%", pawn = "DodgeRating", wstep = 1,
+      icon = "Interface\\Icons\\Spell_Nature_Invisibilty" },
+    { key = "blockv", label = "Block value", min = -20, max = 60, step = 1, pawn = "BlockValue", wstep = 10,
+      icon = "Interface\\Icons\\INV_Shield_05" },
 }
 S.STAT_BY_KEY = {}
 for _, st in ipairs(S.STATS) do S.STAT_BY_KEY[st.key] = st end
 
 S.MODES = {
-    { id = "ret",  name = "Ret (damage)",  short = "Ret",  unit = "DPS",   main = "str",
-      weights = { "str", "agi", "int", "sp", "ap", "crit", "hit" } },
-    { id = "holy", name = "Holy (healing)", short = "Holy", unit = "healing", main = "heal",
-      weights = { "heal", "int", "mp5", "crit" } },
+    { id = "ret",  name = "Ret", short = "Ret",  unit = "DPS",   main = "str",
+      weights = { "str", "agi", "int", "sp", "ap", "crit", "hit" },
+      sliders = { "str", "agi", "int", "sp", "ap", "crit", "hit" } },
+    { id = "holy", name = "Holy", short = "Holy", unit = "healing", main = "heal",
+      weights = { "heal", "int", "mp5", "crit" },
+      sliders = { "heal", "int", "mp5", "crit", "sp" } },
+    { id = "prot", name = "Prot", short = "Prot", unit = "eff. health", main = "sta",
+      weights = { "sta", "armor", "agi", "def", "dodge", "blockv", "str" },
+      sliders = { "sta", "armor", "agi", "def", "dodge", "blockv", "str" } },
 }
 S.MODE_BY_ID = {}
 for _, m in ipairs(S.MODES) do S.MODE_BY_ID[m.id] = m end
@@ -94,7 +110,7 @@ for _, m in ipairs(S.MODES) do S.MODE_BY_ID[m.id] = m end
 function S.Empty()
     local add = {}
     for _, st in ipairs(S.STATS) do add[st.key] = 0 end
-    add.sta, add.spi = 0, 0
+    add.spi = 0
     return add
 end
 
@@ -165,7 +181,25 @@ function S.Apply(p, add, weapon)
     q.mana = (p.mana or 0) + manaAdd
     if manaAdd ~= 0 then note(("%s Intellect × %d = %s mana"):format(f(add.int), R.manaPerInt, f(manaAdd))) end
     q.health = (p.health or 0) + (add.sta or 0) * R.healthPerSta
+    if (add.sta or 0) ~= 0 then note(("%s Stamina × %d = %s health"):format(f(add.sta), R.healthPerSta, f(add.sta * R.healthPerSta))) end
     q.mp5 = (p.mp5 or 0) + (add.mp5 or 0)
+
+    -- Tank numbers (🔶 Classic rules, in Math/Tank.lua).
+    local TR = ns.TankMath.RULES
+    local armorAgi = (add.agi or 0) * TR.armorPerAgi
+    q.armor = math.max(0, (p.armor or 0) + (add.armor or 0) + armorAgi)
+    if armorAgi ~= 0 then note(("%s Agility × %d = %s armor"):format(f(add.agi), TR.armorPerAgi, f(armorAgi))) end
+    local defAdd = add.def or 0
+    q.defense = (p.defense or 5 * (p.level or 1)) + defAdd
+    local fromDef = defAdd * TR.perDefense
+    local dodgeAgi = (add.agi or 0) / TR.agiPerDodge
+    q.dodge = math.max(0, (p.dodge or 0) + (add.dodge or 0) + dodgeAgi + fromDef)
+    if (p.parry or 0) > 0 then q.parry = math.max(0, p.parry + fromDef) end
+    if p.hasShield then q.block = math.max(0, (p.block or 0) + fromDef) end
+    if defAdd ~= 0 then note(("%s Defense × %s%% = %s%% more miss, dodge, parry and block"):format(f(defAdd), f(TR.perDefense, 2), f(fromDef, 2))) end
+    if dodgeAgi ~= 0 then note(("%s Agility ÷ %d = %s%% dodge"):format(f(add.agi), TR.agiPerDodge, f(dodgeAgi, 2))) end
+    local bvStr = (add.str or 0) / TR.strPerBlock
+    q.blockValue = math.max(0, (p.blockValue or 0) + (add.blockv or 0) + bvStr)
     return q, why
 end
 
@@ -273,6 +307,10 @@ end
 
 -- One number for a mode.
 function S.Score(q, mode, keep)
+    if mode == "prot" then
+        local c = ns.TankMath.Calc(q)
+        return c.effHealth, c
+    end
     if mode == "holy" then
         local h = S.Holy(q)
         return h.total, h
@@ -351,7 +389,8 @@ end
 
 -- Item stat -> sliders. "Spell power" on gear helps damage AND healing.
 local ITEM_TO_SLIDER = { str = { "str" }, agi = { "agi" }, int = { "int" }, sp = { "sp", "heal" }, heal = { "heal" },
-                         ap = { "ap" }, crit = { "crit" }, hit = { "hit" }, mp5 = { "mp5" }, sta = { "sta" }, spi = { "spi" } }
+                         ap = { "ap" }, crit = { "crit" }, hit = { "hit" }, mp5 = { "mp5" }, sta = { "sta" }, spi = { "spi" },
+                         armor = { "armor" }, def = { "def" }, block = { "blockv" }, dodge = { "dodge" } }
 
 -- new = stats of the item you try, old = the item it would replace.
 -- Returns the slider changes, the weapon to try (main hand only), and
@@ -365,7 +404,7 @@ function S.ItemDelta(new, old, slot)
     local weapon
     if slot == 16 and new.wMin then weapon = { min = new.wMin, max = new.wMax, speed = new.wSpeed, name = new.name } end
     local other = {}
-    for _, k in ipairs({ { "sta", "Stamina" }, { "spi", "Spirit" }, { "armor", "Armor" }, { "def", "Defense" } }) do
+    for _, k in ipairs({ { "spi", "Spirit" }, { "parry", "% parry" }, { "blockPct", "% block" } }) do
         local d = (new[k[1]] or 0) - (old[k[1]] or 0)
         if d ~= 0 then other[#other + 1] = (d > 0 and "+" or "") .. d .. " " .. k[2] end
     end

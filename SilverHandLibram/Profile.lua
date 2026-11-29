@@ -47,7 +47,46 @@ function P.Player()
     p.regenBase, p.regenCasting = ns.clean(rb), ns.clean(rc)
     p.armor = select(2, ns.try(UnitArmor, "player"))
     p.armor = ns.clean(p.armor)
+
+    -- Tank numbers.
+    p.dodge = first(GetDodgeChance)
+    p.parry = first(GetParryChance)
+    p.block = first(GetBlockChance)
+    p.blockValue = first(GetShieldBlock)
+    p.defense, p.defenseFrom = P.Defense(p.level)
+    p.hasShield = P.HasShield()
     return p
+end
+
+-- Your Defense skill. Forever has no UnitDefense (Angel's export), so we try
+-- other ways. Returns the number and where it came from:
+--   "game"     = read from the game
+--   "estimate" = 5 × your level (the most a skill can be without gear) 🔶
+function P.Defense(level)
+    if UnitDefense then
+        local base, mod = ns.try(UnitDefense, "player")
+        base, mod = ns.clean(base), ns.clean(mod)
+        if type(base) == "number" then return base + (mod or 0), "game" end
+    end
+    -- Old style skill list ("Defense 30/30").
+    if GetNumSkillLines and GetSkillLineInfo then
+        for i = 1, (ns.try(GetNumSkillLines) or 0) do
+            local name, _, _, rank, _, mod = ns.try(GetSkillLineInfo, i)
+            if name == DEFENSE or name == "Defense" then
+                rank = ns.clean(rank)
+                if type(rank) == "number" then return rank + (ns.clean(mod) or 0), "game" end
+            end
+        end
+    end
+    return 5 * (level or 1), "estimate"
+end
+
+-- True if you have a shield in your off hand (INVTYPE_SHIELD).
+function P.HasShield()
+    local link = ns.try(GetInventoryItemLink, "player", 17)
+    if not link or not (C_Item and C_Item.GetItemInfoInstant) then return false end
+    local loc = select(4, ns.try(C_Item.GetItemInfoInstant, link))
+    return loc == "INVTYPE_SHIELD"
 end
 
 ---------------------------------------------------------------------------

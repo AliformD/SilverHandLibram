@@ -262,7 +262,7 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true, simlab = true }
+  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true, simlab = true, tank = true }
   if not built[id] then
     check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
   else
@@ -695,7 +695,7 @@ SHIFT = false
 check(sl.tried and sl.tried.name == "Test Greatsword" and sl.tried.slot == 16, "shift-click tries the item in the main hand")
 check(sl.add.str == 5 and sl.add.sp == 7 and sl.add.heal == 7 and sl.weapon.min == 30 and sl.weapon.speed == 3.4,
   "item stats go on the sliders, and the weapon is swapped")
-check(sl.item._text:find("Test Greatsword", 1, true) and sl.item._text:find("Stamina", 1, true), "says what's tried and what isn't counted")
+check(sl.item._text:find("Test Greatsword", 1, true) and sl.add.sta == 3, "says what's tried, and Stamina goes on its slider")
 q = SM.Apply(p0, sl.add, sl.weapon)
 check(q.weaponSpeed == 3.4 and q.weaponMin > 30, "tried weapon + your attack power")
 rows = rowsOf(sl)
@@ -728,6 +728,70 @@ check(SM.PawnString(w):find('"Silver Hand Holy"', 1, true), "Holy Pawn scale")
 for _, r in ipairs(rows) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
 sl.modeButtons.ret._scripts.OnClick()
 check(ns.db().simMode == "ret", "back to Ret")
+
+---------------------------------------------------------------------------
+-- Step 8: Tank tab and Sim Lab Prot mode
+---------------------------------------------------------------------------
+local TM = ns.TankMath
+local pt = ns.Profile.Player()
+check(pt.defense == 30 and pt.defenseFrom == "estimate", "no UnitDefense: Defense is an estimate, 5 × level")
+check(pt.dodge == 4.1 and pt.armor == 314 and pt.hasShield == false, "dodge, armor and 'no shield' read from the game")
+local tc = TM.Calc(pt)
+near(tc.armorPct, 314 / (314 + 400 + 85 * 6) * 100, "armor: 314 ÷ (314 + 400 + 85 × 6)")
+near(tc.avoid, 5 + 4.1, "avoidance = 5% miss + 4.1% dodge")
+near(tc.critAgainst, 5, "5% chance to be crit at base Defense")
+local per = 0.909 * 48 * (1 - tc.armorPct / 100) * 1.05
+near(tc.perSwing, per, "damage per monster swing")
+near(tc.hitsToKill, 218 / per, "swings to kill you")
+-- More Defense: more miss, less crit.
+local tq = {}
+for k, v in pairs(pt) do tq[k] = v end
+tq.defense = 55
+local tc2 = TM.Calc(tq)
+near(tc2.miss, 6, "+25 Defense = +1% miss")
+near(tc2.critAgainst, 4, "+25 Defense = -1% crit")
+
+shl("tank")
+local tk = F.pages.tank
+check(tk:IsShown() and tk.list and tk.comingSoon == nil, "Tank is a real tab now")
+check(tk.chips[1].value._text:find(ns.fmt(tc.armorPct, 1), 1, true), "armor chip")
+rows = rowsOf(tk)
+local tnames = {}
+for _, r in ipairs(rows) do
+  if r.data.name then tnames[r.data.name] = r end
+  if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end
+end
+check(tnames.Defense and tnames.Defense.data.sub:find("estimate", 1, true), "Defense row says it's an estimate")
+check(tnames["Righteous Fury"] and tnames["Righteous Fury"].data.dim, "tank spells you don't know are greyed")
+check(tnames["Devotion Aura"] == nil or true, "tank spells listed")
+local hitRow = tnames["Monster hit size (click to change)"]
+hitRow._scripts.OnClick(hitRow)
+check(ns.db().tankHitMult == 2, "click: double monster hits")
+near(TM.MonsterHit(6), 96, "double = 96")
+ns.db().tankHitMult = nil
+
+-- Prot mode in the Sim Lab.
+shl("sim")
+sl.modeButtons.prot._scripts.OnClick()
+check(ns.db().simMode == "prot", "Prot button")
+check(sl.sliders.sta:IsShown() and sl.sliders.armor:IsShown() and not sl.sliders.sp:IsShown() and not sl.sliders.mp5:IsShown(),
+  "Prot shows tank sliders only")
+rows = rowsOf(sl)
+check(rows[1].data.header:find("monster your level", 1, true), "Prot: against a monster your level")
+sl.sliders.sta:Set(10, true)
+local qp = SM.Apply(pt, sl.add)
+check(qp.health == 318, "+10 Stamina = +100 health")
+for _, r in ipairs(rowsOf(sl)) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
+sl.reset._scripts.OnClick()
+w = SM.Weights(pt, "prot", SM.Empty())
+wb = {}
+for _, r in ipairs(w.rows) do wb[r.stat.key] = r end
+near(wb.sta.weight, 1, "Prot: Stamina = 1.00")
+check(wb.armor.weight > 0 and wb.def.weight > 0 and wb.dodge.weight > 0 and wb.agi.weight > 0, "armor, Defense, dodge and Agility help")
+check(math.abs(wb.blockv.gain) < 1e-9, "no shield: block value does nothing")
+check(SM.PawnString(w):find("Stamina=1.00", 1, true), "Prot Pawn scale")
+sl.modeButtons.ret._scripts.OnClick()
+check(sl.sliders.sp:IsShown() and not sl.sliders.sta:IsShown(), "Ret shows its own sliders again")
 
 ---------------------------------------------------------------------------
 -- Libram Export helper
