@@ -7,7 +7,7 @@
 
 local ADDON, ns = ...
 ns.ADDON = ADDON
-ns.VERSION = "0.1.0"
+ns.VERSION = "0.2.0"
 
 -- Colors as WoW color codes ("|cff" + red green blue in hex). "|r" ends a color.
 ns.PINK = "|cfff58cba"   -- the Paladin class color
@@ -64,6 +64,8 @@ end
 ---------------------------------------------------------------------------
 
 local DEFAULTS = {
+    -- Spells and Healing tabs: which spells are folded up, like collapsed.spells.HS = true.
+    collapsed = {},
     -- Minimap button: where it sits (angle), and if it's hidden or locked.
     -- Change it by right-clicking the button, or with /shl minimap.
     minimap = {},

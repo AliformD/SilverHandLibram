@@ -51,6 +51,9 @@ end
 UISpecialFrames = {}
 UIParent = newObj("Frame")
 GameTooltip = newObj("GameTooltip")
+tlines = {}
+GameTooltip.AddLine = function(self, s) tlines[#tlines + 1] = tostring(s) end
+GameTooltip.AddDoubleLine = function(self, a, b) tlines[#tlines + 1] = tostring(a) .. " | " .. tostring(b) end
 Minimap = newObj("Frame")
 Minimap.GetWidth = function() return 140 end
 Minimap.GetCenter = function() return 1000, 700 end
@@ -89,12 +92,12 @@ function UnitHealthMax() return 218 end
 function UnitPowerMax() return 170 end
 function GetManaRegen() return 2.1, 0 end
 function UnitAttackPower() return 70, 0, 0 end
-function UnitDamage() return 21, 26, 0, 0, 0, 0, 1 end
-function UnitAttackSpeed() return 2.9, 0 end
+function UnitDamage() return 21.5, 25.5, 0, 0, 0, 0, 1 end
+function UnitAttackSpeed() return 3.1, 0 end
 function GetSpellBonusDamage() return 0 end
 function GetSpellBonusHealing() return 0 end
-function GetCritChance() return 4.9 end
-function GetSpellCritChance() return 4.9 end
+function GetCritChance() return 4.213 end
+function GetSpellCritChance() return 4.934 end
 function GetHitModifier() return 1 end
 function GetSpellHitModifier() return 1 end
 function GetRangedHitModifier() return 1 end
@@ -112,32 +115,53 @@ function GetInventoryItemLink(u, slot) if slot == 16 then return "|Hitem:1|h[Ham
 function GetInventoryItemID(u, slot) if slot == 16 then return 1 end end
 issecretvalue = function(v) return v == "SECRET" end
 
+-- Spell texts: the first ones are copied from Angel's real export (level 6,
+-- 2026-11-29). Flash of Light, Holy Shock, Consecration and Lay on Hands are
+-- here as if learned, to test the reader; Holy Shock and Consecration texts
+-- are real Forever wording, the others are MADE UP test values.
 SPELLS = {
-  [20271] = { name = "Judgement", rank = "", mana = 10, desc = "Unleashes the energy of a Seal on the enemy." },
-  [21084] = { name = "Seal of Righteousness", rank = "Rank 1", mana = 20,
-              desc = "Fills the Paladin with holy spirit for 30 sec. Melee attacks cause an additional 1 to 5 Holy damage." },
-  [77100] = { name = "Holy Strike", rank = "Rank 1", mana = 5,
+  [20271] = { name = "Judgement", rank = "", mana = 7, cast = 0, cd = "10 sec cooldown",
+              desc = "Unleash the energy of a Seal spell upon an enemy. Does not consume the Seal. Refer to individual Seals for Judgement effect." },
+  [21084] = { name = "Seal of Righteousness", rank = "Rank 1", mana = 20, cast = 0,
+              desc = "Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional 2 to 8 Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.\r\n\r\nUnleashing this Seal's energy will cause 23 to 25 Holy damage to an enemy." },
+  [679]   = { name = "Holy Strike", rank = "Rank 1", mana = 5, cast = 0, cd = "10 sec cooldown", lvl = 6,
               desc = "An instant strike that causes 25% weapon damage plus an additional 2 to 4 as Holy damage." },
-  [635]   = { name = "Holy Light", rank = "Rank 1", mana = 35, desc = "Heals a friendly target for 42 to 51." },
+  [635]   = { name = "Holy Light", rank = "Rank 1", mana = 35, cast = 2500, lvl = 1, desc = "Heals a friendly target for 42 to 51." },
+  [639]   = { name = "Holy Light", rank = "Rank 2", mana = 60, cast = 2500, lvl = 6, desc = "Heals a friendly target for 76 to 90." },
+  [19740] = { name = "Blessing of Might", rank = "Rank 1", mana = 20, cast = 0,
+              desc = "Places a Blessing on the friendly target, increasing melee attack power by 14 for 1 |4hour:hrs;." },
+  [1311606] = { name = "Holy Shock", rank = "Rank 1", mana = 160, cast = 0, cd = "10 sec cooldown",
+              desc = "Blasts the target with Holy energy, causing 129 to 139 Holy damage to an enemy, or 110 to 118 healing to an ally." },
+  [19750] = { name = "Flash of Light", rank = "Rank 1", mana = 35, cast = 1500, desc = "Heals a friendly target for 67 to 77." },
+  [26573] = { name = "Consecration", rank = "Rank 1", mana = 135, cast = 0, cd = "8 sec cooldown",
+              desc = "Consecrates the land beneath the Paladin, doing 64 Holy damage over 8 sec to enemies who enter the area." },
+  [633]   = { name = "Lay on Hands", rank = "Rank 1", mana = 0, cast = 0, cd = "20 min cooldown",
+              desc = "Heals a friendly target for an amount equal to the Paladin's maximum health. Drains all of the Paladin's remaining mana when used." },
+  [1310911] = { name = "Light's Vigil", rank = "Rank 1", mana = 730, cast = 1500, cd = "6 sec cooldown",
+              desc = "Applies Light's Vigil to a friendly target for 30 sec. The caster's next Holy Shock on the target incurs no cooldown and heals the target and their party for 315 to 333. Only one Vigil per Paladin may be active in each party." },
 }
-local BOOK = { 20271, 21084, 77100, 635 }
+BOOK = { 20271, 21084, 679, 19740, 635, 639 }
 C_SpellBook = {
   GetNumSpellBookSkillLines = function() return 1 end,
   GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #BOOK, name = "Holy" } end,
   GetSpellBookItemInfo = function(i) local id = BOOK[i]; return { spellID = id, name = SPELLS[id].name, subName = SPELLS[id].rank } end,
 }
 C_Spell = {
-  GetSpellInfo = function(id) local s = SPELLS[id]; if s then return { name = s.name, castTime = 0 } end end,
+  GetSpellInfo = function(id) local s = SPELLS[id]; if s then return { name = s.name, castTime = s.cast or 0, iconID = 135000 + id % 100 } end end,
   GetSpellSubtext = function(id) return SPELLS[id] and SPELLS[id].rank end,
   GetSpellDescription = function(id) return SPELLS[id] and SPELLS[id].desc end,
   GetSpellPowerCost = function(id) local s = SPELLS[id]; if s then return { { type = 0, name = "MANA", cost = s.mana } } end end,
   GetSpellCooldown = function() return { duration = 0 } end,
+  GetSpellLevelLearned = function(id) return SPELLS[id] and SPELLS[id].lvl or 0 end,
   RequestLoadSpellData = function() end,
 }
 C_TooltipInfo = {
   GetSpellByID = function(id)
     local s = SPELLS[id]; if not s then return nil end
-    return { lines = { { leftText = s.name, rightText = s.rank }, { leftText = s.mana .. " Mana" }, { leftText = "|cffffd100" .. s.desc .. "|r" } } }
+    local lines = { { leftText = s.name, rightText = s.rank }, { leftText = s.mana .. " Mana" } }
+    if s.cd then lines[#lines + 1] = { leftText = (s.cast or 0) > 0 and "cast" or "Instant", rightText = s.cd } end
+    lines[#lines + 1] = { leftText = "|cffffd100" .. s.desc .. "|r" }
+    return { lines = lines }
   end,
   GetInventoryItem = function() return { lines = { { leftText = "Hammer" }, { leftText = "21 - 26 Damage", rightText = "Speed 2.90" } } } end,
   GetUnitAura = function() return { lines = { { leftText = "Seal of Righteousness" } } } end,
@@ -219,7 +243,11 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
+  if id ~= "spells" and id ~= "healing" then
+    check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
+  else
+    check(F.pages[id].comingSoon == nil and F.pages[id].list ~= nil, id .. " is a real tab now")
+  end
   check(F.pages[id].lore and #F.pages[id].lore._text > 10, id .. " has a lore line")
 end
 check(ns.db().lastTab == "lessons" or ns.db().lastTab ~= nil, "last tab is saved")
@@ -260,7 +288,7 @@ check(chatHas("16001"), "check shows the interface number")
 check(chatHas("level 6 Dwarf PALADIN"), "check shows level, race and class")
 check(chatHas("Hit chance (ranged, for Judgement)") and chatHas("Dodge %") and chatHas("4.1"), "check reads ranged hit and dodge")
 check(chatHas("Defense (base / bonus)") and chatHas("missing"), "a missing function (UnitDefense) says missing")
-check(chatHas("Holy Strike Rank 1 (id 77100, 5 mana)"), "finds Holy Strike in the spellbook")
+check(chatHas("Holy Strike Rank 1 (id 679, 5 mana)"), "finds Holy Strike in the spellbook")
 check(chatHas("25% weapon damage plus an additional 2 to 4"), "reads the Holy Strike tooltip")
 check(chatHas("Seal of Fury:") and chatHas("not learned yet"), "spells you don't have say not learned")
 check(chatHas("no talents yet"), "talents before level 10")
@@ -284,6 +312,118 @@ shl("what")
 check(chatHas("/shl check"), "unknown command shows help")
 
 ---------------------------------------------------------------------------
+-- Step 4: reading tooltips, the math, and the Spells and Healing tabs
+---------------------------------------------------------------------------
+
+local SD, SM = ns.SpellData, ns.SpellMath
+local function near(a, b, what) check(a and math.abs(a - b) < 0.01, what .. " (got " .. tostring(a) .. ", want " .. b .. ")") end
+
+-- The tooltip reader, on real Forever wording.
+local d = SD.ParseDamage(SPELLS[679].desc)
+check(d.weaponPct == 25 and d.min == 2 and d.max == 4, "Holy Strike: 25% weapon + 2 to 4")
+d = SD.ParseDamage(SPELLS[1311606].desc)
+check(d.min == 129 and d.max == 139, "Holy Shock damage part")
+local h = SD.ParseHeal(SPELLS[1311606].desc)
+check(h.min == 110 and h.max == 118, "Holy Shock healing part")
+h = SD.ParseHeal(SPELLS[1310911].desc)
+check(h.min == 315 and h.max == 333, "Light's Vigil party heal")
+check(SD.ParseHeal(SPELLS[633].desc).maxHealth, "Lay on Hands = max health")
+d = SD.ParseDamage(SPELLS[26573].desc)
+check(d.min == 64 and d.over == 8, "Consecration: 64 over 8 sec")
+check(SD.ParseHeal("Heals a friendly target for 1,495 to 1,665.").max == 1665, "numbers with commas")
+check(SD.ParseCooldown({ "Instant", "20 min cooldown" }) == 1200, "minutes cooldown")
+check(SD.ParseDamage(SPELLS[635].desc) == nil, "a heal has no damage")
+
+-- Ranks from the spellbook
+local hl = SD.Ranks("HL")
+check(#hl == 2 and hl[1].rank == 1 and hl[2].rank == 2, "two Holy Light ranks, in order")
+check(hl[2].mana == 60 and hl[2].cast == 2.5, "Holy Light R2: 60 mana, 2.5 sec")
+local hs = SD.Ranks("HS")[1]
+check(hs.cooldown == 10 and hs.level == 6, "Holy Strike: 10 sec cooldown, level 6")
+
+-- Math, with Angel's level 6 numbers:
+-- Holy Strike: swing avg 23.5 × 25% = 5.875, + 3 = 8.875 per hit.
+-- Lands 91% (5% miss - 1% hit + 5% dodge, Classic rule), crit 4.213% doubles.
+local p = ns.Profile.Player()
+local c = SM.CalcDamage(SD.BY_KEY.HS, hs, p)
+near(c.avg, 8.875, "Holy Strike average hit")
+near(c.land, 0.91, "Holy Strike lands 91%")
+near(c.expected, 8.875 * 0.91 * 1.04213, "Holy Strike expected")
+near(c.dpm, 8.875 * 0.91 * 1.04213 / 5, "Holy Strike damage per mana")
+near(c.dps, 8.875 * 0.91 * 1.04213 / 10, "Holy Strike DPS uses the 10 sec cooldown")
+-- Holy Light R2: 83 avg × (1 + 4.934% × 0.5)
+local c2 = SM.CalcHeal(SD.BY_KEY.HL, hl[2], p)
+near(c2.expected, 83 * 1.02467, "Holy Light R2 expected heal")
+near(c2.hpm, 83 * 1.02467 / 60, "Holy Light R2 heal per mana")
+near(c2.hps, 83 * 1.02467 / 2.5, "Holy Light R2 heal per second")
+
+-- The Spells tab
+shl("spells")
+local sp = F.pages.spells
+local function rowsOf(page)
+  local out = {}
+  for _, r in ipairs(page.list.rows) do
+    if r._shown then out[#out + 1] = r end
+  end
+  return out
+end
+local rows = rowsOf(sp)
+check(#rows == 2 and rows[1].data.header == "Holy Strike" and rows[2].data.name == "Holy Strike", "Spells tab: Holy Strike title and its rank")
+check(rows[2].cols[1]._text == "5" and rows[2].cols[4]._text == ns.fmt(c.dpm, 2), "Spells tab: mana and per mana columns")
+check(rows[2].data.badge, "Holy Strike is the best per mana (it's the only one)")
+check(sp.chips[2].value._text:find("Holy Strike R1", 1, true), "chip names the best spell")
+tlines = {}
+rows[2].data.tooltip(GameTooltip)
+local joined = table.concat(tlines, "\n")
+check(joined:find("Weapon swing 21.5 to 25.5", 1, true) or joined:find("Weapon swing 22 to 26", 1, true), "hover shows the weapon part")
+check(joined:find("damage per mana", 1, true) and joined:find("Classic rules", 1, true), "hover explains the math and the guesses")
+-- Fold Holy Strike away and back
+rows[1]._scripts.OnClick(rows[1])
+check(#rowsOf(sp) == 1 and ns.db().collapsed.spells.HS, "folding hides the ranks")
+sp.fold._scripts.OnClick()
+check(#rowsOf(sp) == 2 and not ns.db().collapsed.spells.HS, "Expand all opens it again")
+
+-- The Healing tab
+shl("healing")
+local hp = F.pages.healing
+rows = rowsOf(hp)
+check(#rows == 3 and rows[1].data.header == "Holy Light", "Healing tab: Holy Light with 2 ranks")
+check(rows[3].data.badge and not rows[2].data.badge, "Holy Light R2 is best per mana")
+check(rows[3].cols[3]._text == ns.fmt(c2.expected), "heal column")
+
+-- Learn more spells: the tabs pick them up after the game says spells changed.
+BOOK[#BOOK + 1] = 1311606   -- Holy Shock
+BOOK[#BOOK + 1] = 19750     -- Flash of Light
+BOOK[#BOOK + 1] = 26573     -- Consecration
+BOOK[#BOOK + 1] = 633       -- Lay on Hands
+BOOK[#BOOK + 1] = 1310911   -- Light's Vigil
+fire("SPELLS_CHANGED")
+rows = rowsOf(hp)
+local names = {}
+for _, r in ipairs(rows) do if r.data.header then names[#names + 1] = r.data.header end end
+check(table.concat(names, ",") == "Holy Light,Flash of Light,Holy Shock,Light's Vigil,Lay on Hands", "Healing tab: all heals, in order (" .. table.concat(names, ",") .. ")")
+for _, r in ipairs(rows) do
+  if r.data.name == "Lay on Hands" then
+    check(r.cols[1]._text == "all" and not r.data.badge, "Lay on Hands: all mana, never 'best'")
+  end
+  if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end
+end
+shl("spells")
+rows = rowsOf(sp)
+names = {}
+for _, r in ipairs(rows) do if r.data.header then names[#names + 1] = r.data.header end end
+check(table.concat(names, ",") == "Holy Strike,Consecration,Holy Shock", "Spells tab: Holy Strike, Consecration, Holy Shock")
+for _, r in ipairs(rows) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
+for _, r in ipairs(rows) do
+  if r.data.name == "Holy Shock" then check(r.cols[3]._text == ns.fmt(134 * 0.97 * (1 + 0.04934 * 0.5)), "Holy Shock damage: 134 avg x 97% hit (96% + your 1%) x crit") end
+end
+
+-- In combat the numbers can be secret: the page keeps its last numbers.
+COMBAT = true
+ns.refresh("UNIT_MAXPOWER")
+COMBAT = false
+
+---------------------------------------------------------------------------
 -- Libram Export helper
 ---------------------------------------------------------------------------
 
@@ -300,7 +440,7 @@ runTimers()
 check(chatHas("all done"), "export finishes")
 local ex = LibramExportDB.exports.default
 check(ex and ex.player.class == "PALADIN" and ex.player.level == 6, "export saves the player")
-check(#ex.spellbook == 4, "export saves 4 spells")
+check(#ex.spellbook == #BOOK, "export saves every spell in the book")
 check(ex.stats.defense == nil and #ex.errors >= 1, "missing UnitDefense is noted, not a crash")
 check(ex.stats.dodge[1] == 4.1, "export saves dodge")
 check(ex.stats.armor[1] == 314, "export saves armor")
@@ -308,7 +448,7 @@ check(ex.stats.rangedHit[1] == 1, "export saves ranged hit")
 local hs
 for _, s in ipairs(ex.spellbook) do if s.name == "Holy Strike" then hs = s end end
 check(hs and hs.costs[1].cost == 5, "Holy Strike mana saved")
-check(hs.tooltip[3]:find("25%% weapon damage"), "Holy Strike tooltip saved without color codes")
+check(hs.tooltip[#hs.tooltip]:find("25%% weapon damage"), "Holy Strike tooltip saved without color codes")
 SlashCmdList.LIBRAMEXPORT("nogear")
 runTimers()
 check(LibramExportDB.exports.nogear ~= nil, "/shlx nogear saves a second copy")

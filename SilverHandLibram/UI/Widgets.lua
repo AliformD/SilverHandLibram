@@ -14,6 +14,9 @@ W.PINK  = { 0.96, 0.55, 0.73 }   -- the Paladin class color
 W.GREEN = { 0.12, 1, 0 }
 W.GREY  = { 0.6, 0.6, 0.6 }
 W.HOLY  = { 1, 0.93, 0.7 }       -- soft warm white, for Holy glows
+W.ORANGE = { 1, 0.5, 0 }
+
+local ROW_H = 34
 
 -- Tries a list of templates and uses the first one this client has.
 function W.Create(kind, name, parent, templates)
@@ -62,4 +65,353 @@ function W.Panel(parent)
         f:SetBackdropBorderColor(0.45, 0.38, 0.2, 1)
     end
     return f
+end
+
+---------------------------------------------------------------------------
+-- Chips: the little boxes at the top with one big number each
+---------------------------------------------------------------------------
+
+function W.Chips(parent, count, width)
+    local chips = {}
+    local w = (width - (count - 1) * 6) / count
+    for i = 1, count do
+        local c = W.Panel(parent)
+        c:SetSize(w, 44)
+        c:SetPoint("TOPLEFT", (i - 1) * (w + 6), 0)
+        c.label = W.Text(c, "GameFontDisableSmall", nil, "LEFT")
+        c.label:SetPoint("TOPLEFT", 8, -6)
+        c.label:SetPoint("RIGHT", -6, 0)
+        W.OneLine(c.label)
+        c.value = W.Text(c, "GameFontHighlightLarge", nil, "LEFT")
+        c.value:SetPoint("BOTTOMLEFT", 8, 6)
+        c.value:SetPoint("RIGHT", -6, 0)
+        W.OneLine(c.value)
+        function c:Set(label, value, color)
+            self.label:SetText(label or "")
+            self.value:SetText(value or "")
+            local col = color or W.WHITE
+            self.value:SetTextColor(col[1], col[2], col[3])
+        end
+        chips[i] = c
+    end
+    return chips
+end
+
+---------------------------------------------------------------------------
+-- The scrolling list of rows
+---------------------------------------------------------------------------
+-- columns = { { title = "Mana", width = 50 }, ... } shown on the right side.
+-- meterAfter = index of the column to show a gold bar next to (optional).
+
+function W.List(parent, width, height, columns, meterAfter)
+    local L = { rows = {}, columns = columns or {}, width = width }
+    local box = W.Panel(parent)
+    box:SetSize(width, height)
+    L.frame = box
+
+    -- Column titles
+    local header = CreateFrame("Frame", nil, box)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(18)
+    local hbg = header:CreateTexture(nil, "BACKGROUND")
+    hbg:SetAllPoints()
+    hbg:SetColorTexture(0.1, 0.08, 0.05, 1)
+    L.headerTitles = {}
+
+    local scroll = W.Create("ScrollFrame", nil, box, { "UIPanelScrollFrameTemplate", "ScrollFrameTemplate" })
+    scroll:SetPoint("TOPLEFT", 1, -20)
+    scroll:SetPoint("BOTTOMRIGHT", -24, 2)
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(width - 26, 10)
+    scroll:SetScrollChild(child)
+    L.scroll, L.child = scroll, child
+    L.innerWidth = width - 26
+
+    -- Lay out columns from the right edge inwards.
+    L.colX = {}
+    local x = -6
+    for i = #L.columns, 1, -1 do
+        local col = L.columns[i]
+        L.colX[i] = x
+        local t = W.Text(header, "GameFontNormalSmall", nil, "RIGHT")
+        t:SetPoint("RIGHT", header, "RIGHT", x - 24, 0)  -- -24 lines up with the scrollbar gap
+        t:SetWidth(col.width)
+        t:SetText(col.title)
+        L.headerTitles[i] = t
+        x = x - col.width - 6
+        if meterAfter == i then x = x - 62 end
+    end
+    L.meterAfter = meterAfter
+    local nameTitle = W.Text(header, "GameFontNormalSmall", nil, "LEFT")
+    nameTitle:SetPoint("LEFT", 44, 0)
+    L.nameTitle = nameTitle
+
+    function L:SetNameTitle(s) self.nameTitle:SetText(s or "") end
+    -- Changes the column titles (for a list that shows different things).
+    function L:SetColumnTitles(titles)
+        for i, t in ipairs(self.headerTitles) do t:SetText(titles[i] or "") end
+    end
+
+    local function makeRow(i)
+        local r = CreateFrame("Button", nil, child)
+        r:SetSize(L.innerWidth, ROW_H)
+        local line = r:CreateTexture(nil, "BACKGROUND")
+        line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(1)
+        line:SetColorTexture(1, 1, 1, 0.05)
+        r.stripe = r:CreateTexture(nil, "BACKGROUND")
+        r.stripe:SetAllPoints()
+        r.stripe:SetColorTexture(1, 1, 1, 0.025)
+        r.bg = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+        r.bg:SetAllPoints()
+        r.bg:SetColorTexture(0.85, 0.65, 0.2, 0.3)
+        r.bg:Hide()
+        local hl = r:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.07)
+
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(26, 26)
+        r.icon:SetPoint("LEFT", 8, 0)
+        r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        -- small green tick on the icon for the "best" row
+        r.badge = r:CreateTexture(nil, "OVERLAY")
+        r.badge:SetSize(14, 14)
+        r.badge:SetPoint("BOTTOMRIGHT", r.icon, "BOTTOMRIGHT", 4, -3)
+        r.badge:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
+        r.badge:Hide()
+
+        r.name = W.OneLine(W.Text(r, "GameFontNormal", nil, "LEFT"))
+        r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 8, 1)
+        r.sub = W.OneLine(W.Text(r, "GameFontDisableSmall", nil, "LEFT"))
+        r.sub:SetPoint("BOTTOMLEFT", r.icon, "BOTTOMRIGHT", 8, -1)
+        -- Small text at the right end of the grey line (used by lists with
+        -- no columns, like the SP Test list).
+        r.subRight = W.Text(r, "GameFontHighlightSmall", nil, "RIGHT")
+        r.subRight:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -6, 4)
+
+        r.cols = {}
+        for c, col in ipairs(L.columns) do
+            local t = W.Text(r, "GameFontHighlight", nil, "RIGHT")
+            t:SetPoint("RIGHT", r, "RIGHT", L.colX[c], 0)
+            t:SetWidth(col.width)
+            r.cols[c] = t
+        end
+        if L.meterAfter then
+            local bar = CreateFrame("StatusBar", nil, r)
+            bar:SetSize(56, 7)
+            bar:SetPoint("RIGHT", r.cols[L.meterAfter], "LEFT", -6, 0)
+            bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+            bar:SetStatusBarColor(0.95, 0.75, 0.15)
+            bar:SetMinMaxValues(0, 1)
+            local bbg = bar:CreateTexture(nil, "BACKGROUND")
+            bbg:SetAllPoints()
+            bbg:SetColorTexture(0, 0, 0, 1)
+            r.meter = bar
+        end
+        -- Leftmost column limits how wide the name can be.
+        local leftCol = L.meterAfter == 1 and r.meter or r.cols[1]
+        if leftCol then
+            r.name:SetPoint("RIGHT", leftCol, "LEFT", -8, 0)
+            r.sub:SetPoint("RIGHT", leftCol, "LEFT", -8, 0)
+        else
+            -- No columns: the name can use the whole row.
+            r.name:SetPoint("RIGHT", r, "RIGHT", -6, 0)
+            r.sub:SetPoint("RIGHT", r.subRight, "LEFT", -6, 0)
+        end
+
+        -- Section header look (used when a row is a title, not data)
+        r.sectionIcon = r:CreateTexture(nil, "ARTWORK")
+        r.sectionIcon:SetSize(14, 14)
+        r.sectionIcon:SetPoint("LEFT", 8, 0)
+        r.sectionIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.section = W.OneLine(W.Text(r, "GameFontNormalSmall", nil, "LEFT"))
+        r.section:SetTextColor(0.6, 0.6, 0.6)
+        -- Grey text at the right of a section title ("6 ranks").
+        r.sectionRight = W.Text(r, "GameFontDisableSmall", nil, "RIGHT")
+        r.sectionRight:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+        r.section:SetPoint("LEFT", 8, 0)
+        r.section:SetPoint("RIGHT", r.sectionRight, "LEFT", -6, 0)
+        -- The + / - box on a section you can fold up.
+        r.fold = r:CreateTexture(nil, "ARTWORK")
+        r.fold:SetSize(14, 14)
+        r.fold:SetPoint("LEFT", 6, 0)
+        r.fold:Hide()
+
+        r:SetScript("OnEnter", function(self)
+            local d = self.data
+            if not d then return end
+            local cutName, cutSub = not d.header and W.IsCut(self.name), not d.header and W.IsCut(self.sub)
+            if not d.tooltip and not d.foldable and not cutName and not cutSub then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if d.tooltip then
+                d.tooltip(GameTooltip)
+            elseif d.foldable then
+                GameTooltip:AddLine(d.header, 1, 1, 1)
+                GameTooltip:AddLine(d.collapsed and "Click to show its ranks." or "Click to hide its ranks.", 1, 0.82, 0, true)
+            elseif cutName then
+                GameTooltip:AddLine(self.name:GetText() or "", 1, 1, 1, true)
+            end
+            -- Text that didn't fit on the row is shown in full here.
+            if cutSub then
+                GameTooltip:AddLine(" ")
+                GameTooltip:AddLine(self.sub:GetText() or "", 0.6, 0.6, 0.6, true)
+            end
+            GameTooltip:Show()
+        end)
+        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnClick", function(self)
+            if self.data and self.data.onClick then self.data.onClick(self.data) end
+        end)
+        return r
+    end
+
+    -- rows = list of { header = "TEXT" } or
+    --   { icon, name, sub, cols = {..}, colColors = {..}, meter = 0..1, selected, tooltip = fn(tt) }
+    -- A header can also have: headerIcon, headerRight = "grey text on the right",
+    -- foldable = true and collapsed = true/false (shows a + or - box; give it
+    -- an onClick that flips it).
+    function L:SetRows(rows)
+        local y = 0
+        for i, data in ipairs(rows) do
+            local r = self.rows[i] or makeRow(i)
+            self.rows[i] = r
+            r.data = data
+            r:ClearAllPoints()
+            local h = data.header and 20 or ROW_H
+            r:SetHeight(h)
+            r:SetPoint("TOPLEFT", 0, -y)
+            y = y + h
+            local isHeader = data.header ~= nil
+            r.section:SetText(isHeader and data.header:upper() or "")
+            local foldable = isHeader and data.foldable and true or false
+            local x = foldable and 26 or 8
+            r.fold:SetShown(foldable)
+            if foldable then
+                r.fold:SetTexture(data.collapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+            end
+            r.sectionIcon:ClearAllPoints()
+            r.sectionIcon:SetPoint("LEFT", x, 0)
+            r.sectionIcon:SetShown(isHeader and data.headerIcon ~= nil)
+            if isHeader and data.headerIcon then r.sectionIcon:SetTexture(data.headerIcon); x = x + 20 end
+            r.section:ClearAllPoints()
+            r.section:SetPoint("LEFT", x, 0)
+            r.section:SetPoint("RIGHT", r.sectionRight, "LEFT", -6, 0)
+            r.sectionRight:SetText(isHeader and data.headerRight or "")
+            r.subRight:SetText(not isHeader and data.subRight or "")
+            if not isHeader and data.subRightColor then
+                local c = data.subRightColor
+                r.subRight:SetTextColor(c[1], c[2], c[3])
+            else
+                r.subRight:SetTextColor(1, 1, 1)
+            end
+            r.badge:SetShown(not isHeader and data.badge and true or false)
+            r.stripe:SetShown(not isHeader and i % 2 == 0)
+            r.icon:SetShown(not isHeader)
+            r.name:SetShown(not isHeader)
+            r.sub:SetShown(not isHeader)
+            if r.meter then r.meter:SetShown(not isHeader and data.meter ~= nil) end
+            r.bg:SetShown(data.selected and true or false)
+            if not isHeader then
+                r.icon:SetTexture(data.icon or 134400)  -- 134400 = question mark icon
+                r.name:SetText(data.name or "")
+                local nc = data.nameColor or W.GOLD
+                r.name:SetTextColor(nc[1], nc[2], nc[3])
+                r.sub:SetText(data.sub or "")
+                if r.meter and data.meter then
+                    r.meter:SetValue(math.max(0, math.min(1, data.meter)))
+                    local mc = data.meterColor or { 0.95, 0.75, 0.15 }
+                    r.meter:SetStatusBarColor(mc[1], mc[2], mc[3])
+                end
+                r.icon:SetDesaturated(data.dim and true or false)
+                r.icon:SetAlpha(data.dim and 0.6 or 1)
+            end
+            for c, t in ipairs(r.cols) do
+                t:SetText(not isHeader and data.cols and data.cols[c] or "")
+                local col = (data.colColors and data.colColors[c]) or (c == #r.cols and W.WHITE or W.GREY)
+                t:SetTextColor(col[1], col[2], col[3])
+            end
+            r:Show()
+        end
+        for i = #rows + 1, #self.rows do self.rows[i]:Hide() end
+        self.child:SetHeight(math.max(10, y))
+    end
+
+    return L
+end
+
+---------------------------------------------------------------------------
+-- Folding: spell groups you can hide (Spells and Healing tabs)
+---------------------------------------------------------------------------
+-- The folded state is saved, so it's the same next time you log in.
+-- tab = "spells" or "healing", key = the spell's short key like "LB".
+
+function W.IsFolded(tab, key)
+    local c = ns.db().collapsed
+    return c[tab] and c[tab][key] and true or false
+end
+
+function W.SetFolded(tab, key, on)
+    local c = ns.db().collapsed
+    c[tab] = c[tab] or {}
+    c[tab][key] = on and true or nil
+end
+
+-- Builds the rows for a list grouped by spell, with a header you can
+-- click to fold each spell. groups = { { key, name, icon, rows = {...}, best = true/false } }
+-- onToggle runs after a click (the tab redraws itself).
+function W.FoldedRows(tab, groups, onToggle)
+    local out = {}
+    for _, g in ipairs(groups) do
+        local folded = W.IsFolded(tab, g.key)
+        local n = #g.rows
+        out[#out + 1] = {
+            header = g.name, headerIcon = g.icon, foldable = true, collapsed = folded,
+            headerRight = (folded and g.best and "|cff1eff00best is in here|r  " or "")
+                .. n .. (n == 1 and " rank" or " ranks"),
+            onClick = function()
+                W.SetFolded(tab, g.key, not folded)
+                onToggle()
+            end,
+        }
+        if not folded then
+            for _, r in ipairs(g.rows) do out[#out + 1] = r end
+        end
+    end
+    return out
+end
+
+-- True if any of the groups is open (for a "Collapse all" button).
+function W.AnyOpen(tab, groups)
+    for _, g in ipairs(groups) do
+        if not W.IsFolded(tab, g.key) then return true end
+    end
+    return false
+end
+
+function W.FoldAll(tab, groups, on)
+    for _, g in ipairs(groups) do W.SetFolded(tab, g.key, on) end
+end
+
+---------------------------------------------------------------------------
+-- Tooltip helpers
+---------------------------------------------------------------------------
+
+-- Adds "math" lines to a GameTooltip. Plain strings are shown in a soft
+-- yellow; { left, right } pairs are shown as two columns.
+function W.AddMath(tt, lines)
+    for _, l in ipairs(lines or {}) do
+        if l == "" then
+            -- skip empty lines
+        elseif type(l) == "table" then
+            tt:AddDoubleLine(l[1], l[2], 1, 0.82, 0, 1, 1, 1)
+        else
+            tt:AddLine(l, 0.91, 0.89, 0.78, true)
+        end
+    end
+end
+
+function W.AddNote(tt, text)
+    tt:AddLine(" ")
+    tt:AddLine(text, 0.6, 0.6, 0.6, true)
 end
