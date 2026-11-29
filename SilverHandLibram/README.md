@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.2.0 (Step 4).** The window, minimap button, `/shl check`, and the **Spells** and **Healing** tabs work.
+Status: **0.3.0 (Step 5).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing** and **Lessons** tabs work.
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
@@ -35,14 +35,14 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 
 | Tab | What it shows | Built in |
 |-----|-------------------|----------|
-| **Seals** | Every Seal you know, what Judging it does, and which is best for you | Step 5 |
+| **Seals** | Every Seal: what it adds per swing, what Judging it does, mana and damage per minute, and which is best for you ✅ | Step 5 |
 | **Spells** | Damage per mana and damage per second for every attack and rank you know ✅ | Step 4 |
 | **Healing** | Healing per mana and healing per second for every heal and rank you know ✅ | Step 4 |
 | **Tank** | Armor, defense, dodge, parry, block, avoidance | Step 8 |
 | **Sim Lab** | Try stats and items; your own stat weights | Step 7 |
 | **SP Test** | How much spell power each attack really gets | Step 6 |
 | **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
-| **Lessons** | Simple guides to Seals, Judgement and seal twisting | Step 5 |
+| **Lessons** | Simple guides: Seals, Judgement, seal twisting, hit and crit, mana, stats ✅ | Step 5 |
 
 ## Spells and Healing tabs
 
@@ -56,6 +56,22 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 - The numbers come from the spell tooltips, which already include your spell power in Forever.
   Miss, dodge and crit size are old Classic rules 🔶 for now (in `Math/HitCrit.lua`, easy to change).
 - Lay on Hands is shown but never picked as "best", because it uses all your mana.
+
+## Seals tab
+
+- Three boxes at the top: your weapon, the best Seal, and your Judgement.
+- **Damage Seals**: what each adds to one swing, its Judgement hit, mana per minute, damage per minute
+  (the gold bar) and damage per mana. Judgement every 10 sec is counted.
+- **Other Seals** (Justice, Light, Wisdom) are listed with what they do.
+- **Numbers used**: your weapon, crit, and chance to land.
+- Only what the Seal ADDS is counted, because your plain swings are the same with any Seal.
+- 🔶 Guesses for now: 14 attack power = 1 DPS, Seal of Command goes off 7 times a minute, Seal damage
+  can't crit, Judgement crits for double.
+- The **What is a Seal?** button opens the lesson.
+
+## Lessons tab
+
+Click a lesson on the left to read it. The text is in `Data/Lessons.lua`, easy to change.
 
 ## Commands
 

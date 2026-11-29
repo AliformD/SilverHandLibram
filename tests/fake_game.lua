@@ -124,6 +124,10 @@ SPELLS = {
               desc = "Unleash the energy of a Seal spell upon an enemy. Does not consume the Seal. Refer to individual Seals for Judgement effect." },
   [21084] = { name = "Seal of Righteousness", rank = "Rank 1", mana = 20, cast = 0,
               desc = "Fills the Paladin with holy spirit for 30 sec, granting each melee attack an additional 2 to 8 Holy damage.  Slower weapons cause more Holy damage per swing.  Only one Seal can be active on the Paladin at any one time.\r\n\r\nUnleashing this Seal's energy will cause 23 to 25 Holy damage to an enemy." },
+  [21082] = { name = "Seal of the Crusader", rank = "Rank 1", mana = 25, cast = 0,
+              desc = "Fills the Paladin with the spirit of a crusader for 30 sec, granting 31 melee attack power.  The Paladin also attacks 40% faster, but deals less damage with each attack.  Only one Seal can be active on the Paladin at any one time.\r\n\r\nUnleashing this Seal's energy will judge an enemy for 40 sec, increasing Holy damage taken by up to 23.  Your melee strikes will refresh the spell's duration.  Only one Judgement per Paladin can be active at any one time." },
+  [20375] = { name = "Seal of Command", rank = "Rank 1", mana = 65, cast = 0,
+              desc = "Gives the Paladin a chance to deal additional Holy damage equal to 70% of normal weapon damage.  Only one Seal can be active on the Paladin at any one time.  Lasts 30 sec.\r\n\r\nUnleashing this Seal's energy will judge an enemy, instantly causing 46 to 51 Holy damage, 93 to 101 if the target is stunned or incapacitated." },
   [679]   = { name = "Holy Strike", rank = "Rank 1", mana = 5, cast = 0, cd = "10 sec cooldown", lvl = 6,
               desc = "An instant strike that causes 25% weapon damage plus an additional 2 to 4 as Holy damage." },
   [635]   = { name = "Holy Light", rank = "Rank 1", mana = 35, cast = 2500, lvl = 1, desc = "Heals a friendly target for 42 to 51." },
@@ -140,7 +144,7 @@ SPELLS = {
   [1310911] = { name = "Light's Vigil", rank = "Rank 1", mana = 730, cast = 1500, cd = "6 sec cooldown",
               desc = "Applies Light's Vigil to a friendly target for 30 sec. The caster's next Holy Shock on the target incurs no cooldown and heals the target and their party for 315 to 333. Only one Vigil per Paladin may be active in each party." },
 }
-BOOK = { 20271, 21084, 679, 19740, 635, 639 }
+BOOK = { 20271, 21084, 21082, 679, 19740, 635, 639 }
 C_SpellBook = {
   GetNumSpellBookSkillLines = function() return 1 end,
   GetSpellBookSkillLineInfo = function() return { itemIndexOffset = 0, numSpellBookItems = #BOOK, name = "Holy" } end,
@@ -243,7 +247,8 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  if id ~= "spells" and id ~= "healing" then
+  local built = { spells = true, healing = true, seals = true, lessons = true }
+  if not built[id] then
     check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
   else
     check(F.pages[id].comingSoon == nil and F.pages[id].list ~= nil, id .. " is a real tab now")
@@ -422,6 +427,110 @@ end
 COMBAT = true
 ns.refresh("UNIT_MAXPOWER")
 COMBAT = false
+
+---------------------------------------------------------------------------
+-- Step 5: Seals and Lessons tabs
+---------------------------------------------------------------------------
+local SEAL, SLM, H = ns.SealData, ns.SealMath, ns.HitCrit
+
+-- The 1% that always misses (copied from The Earthen Shrink's rule).
+near(H.SpellLand({ spellHit = 0 }), 0.96, "no spell hit: 96% of spells land")
+near(H.SpellLand({ spellHit = 1 }), 0.97, "1% spell hit: 97% land")
+near(H.SpellLand({ spellHit = 10 }), 0.99, "lots of spell hit: still 1% always misses")
+near(H.RangedLand({ rangedHit = 1 }), 0.96, "Judgement: 5% miss minus 1% ranged hit")
+
+-- Reading the real Forever Seal texts.
+local sp = SEAL.Parse(SPELLS[21084].desc)
+check(sp.swing.min == 2 and sp.swing.max == 8 and sp.judge.min == 23 and sp.judge.max == 25 and sp.duration == 30,
+  "Seal of Righteousness: 2 to 8 per swing, Judgement 23 to 25, 30 sec")
+sp = SEAL.Parse(SPELLS[21082].desc)
+check(sp.ap == 31 and sp.faster == 40 and sp.judgeTaken == 23 and not sp.swing and not sp.judge,
+  "Seal of the Crusader: 31 attack power, 40% faster, +23 Holy taken")
+sp = SEAL.Parse(SPELLS[20375].desc)
+check(sp.weaponPct == 70 and sp.judge.min == 46 and sp.judge.max == 51 and sp.judgeStun.min == 93 and sp.duration == 30,
+  "Seal of Command: 70% weapon, Judgement 46 to 51 (93 to 101 stunned), 30 sec")
+check(next(SEAL.Parse(nil)) == nil, "no text = nothing read, no error")
+
+-- The math, with Angel's level 6 numbers.
+local p = ns.Profile.Player()
+local list, best, judge = SLM.All(p)
+check(judge and judge.mana == 7 and judge.cooldown == 10, "Judgement: 7 mana, 10 sec")
+local byKey = {}
+for _, e in ipairs(list) do byKey[e.seal.key] = e end
+local land, swings, critF = 0.91, 60 / 3.1, 1 + 0.04213
+local sor = byKey.SOR.c
+near(sor.sealPerMin, 5 * swings * land, "Righteousness: 5 avg × 19.4 swings × 91% land")
+near(sor.judgePerMin, 24 * 0.96 * critF * 6, "Righteousness Judgement: 24 × 96% × crit × 6")
+near(sor.manaPerMin, 20 * 2 + 7 * 6, "Righteousness mana: 20 × 2 + 7 × 6 = 82")
+near(sor.perMana, sor.perMin / 82, "Righteousness per mana")
+local sotc = byKey.SOTC.c
+near(sotc.sealPerMin, 31 / 14 * 60 * land * critF, "Crusader: 31 AP ÷ 14 × 60 × land × crit")
+check(sotc.judgePerMin == 0, "Crusader's Judgement does no direct damage")
+check(best == byKey.SOR, "best Seal at level 6 is Righteousness")
+check(byKey.SOC.c == nil and byKey.SOC.why == "not learned yet", "Command isn't learned yet")
+check(byKey.SOL.c == nil and byKey.SOL.why == "not learned yet", "Light isn't learned yet")
+
+-- The Seals tab.
+shl("seals")
+local se = F.pages.seals
+check(se.list and se.chips[2].value._text:find("Righteousness", 1, true), "Seals tab: best chip says Righteousness")
+check(se.chips[3].value._text:find("7 mana", 1, true), "Seals tab: Judgement chip")
+rows = rowsOf(se)
+local heads, sor_row = {}, nil
+for _, r in ipairs(rows) do
+  if r.data.header then heads[#heads + 1] = r.data.header end
+  if r.data.name == "Seal of Righteousness" then sor_row = r end
+  if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end
+end
+check(table.concat(heads, ",") == "Damage Seals,Other Seals (they help in other ways),Numbers used", "Seals tab sections")
+check(sor_row and sor_row.data.badge and sor_row.cols[4]._text == ns.fmt(sor.perMin), "Righteousness row: tick and damage per minute")
+tlines = {}
+sor_row.data.tooltip(GameTooltip)
+joined = table.concat(tlines, "\n")
+check(joined:find("swings a minute", 1, true) and joined:find("Judgement 23 to 25", 1, true) and joined:find("per mana", 1, true),
+  "Righteousness hover shows the math")
+check(joined:find("weapon speed", 1, true), "Righteousness hover has the weapon speed test note")
+
+-- Learn Seal of Command: it gets numbers.
+BOOK[#BOOK + 1] = 20375
+fire("SPELLS_CHANGED")
+list, best = SLM.All(p)
+for _, e in ipairs(list) do byKey[e.seal.key] = e end
+local soc = byKey.SOC.c
+local chance = 7 * 3.1 / 60
+near(soc.sealPerMin, chance * (23.5 * 0.7) * critF * swings * land, "Command: 7 a minute × 70% weapon × crit × land")
+near(soc.judgePerMin, 48.5 * 0.96 * critF * 6, "Command Judgement: 48.5 avg")
+near(soc.manaPerMin, 65 * 2 + 42, "Command mana: 65 × 2 + 42")
+rows = rowsOf(se)
+for _, r in ipairs(rows) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
+
+-- No weapon: no crash, and a reason.
+local saveDamage = UnitDamage
+UnitDamage = function() return nil end
+list = SLM.All(ns.Profile.Player())
+for _, e in ipairs(list) do if e.seal.key == "SOR" then check(e.c == nil and e.why == "no weapon found", "no weapon: says so") end end
+UnitDamage = saveDamage
+
+-- The "What is a Seal?" button opens that lesson.
+se.lesson._scripts.OnClick()
+check(F.pages.lessons:IsShown() and F.pages.lessons.shown == "seals", "Seals button opens the Seals lesson")
+
+-- The Lessons tab.
+local le = F.pages.lessons
+rows = rowsOf(le)
+check(#rows == #ns.LESSONS and rows[1].data.selected, "Lessons tab lists every lesson, first one picked")
+check(le.title._text == "What is a Seal?" and le.body._text:find("|cffffd100The Seals|r", 1, true), "lesson title and gold headings")
+for i, r in ipairs(rows) do
+  r._scripts.OnClick(r)
+  local now = rowsOf(le)
+  check(now[i].data.selected and le.shown == ns.LESSONS[i].id and #le.body._text > 200, "lesson " .. ns.LESSONS[i].id .. " opens")
+end
+check(ns.db().lesson == ns.LESSONS[#ns.LESSONS].id, "the open lesson is remembered")
+shl("lesson")
+check(le.shown == ns.LESSONS[#ns.LESSONS].id, "and opens again next time")
+for _, l in ipairs(ns.LESSONS) do
+  check(l.lore and #l.lore > 10 and l.icon and l.title, l.id .. ": has a title, icon and lore line")
+end
 
 ---------------------------------------------------------------------------
 -- Libram Export helper
