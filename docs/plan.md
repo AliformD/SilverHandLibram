@@ -137,5 +137,5 @@ Each step ends with a **pull request** (a "change request" on GitHub) that you l
 
 ## 7. What I'll do as soon as you say yes
 
-- Save `docs/research.md` and `docs/plan.md` into the SilverHandLibram repo (already done in Step 2, see below).
+- `docs/research.md` and `docs/plan.md` are already saved in the SilverHandLibram repo (done in Step 2).
 - Start Step 3: the starter addon and the export helper.
