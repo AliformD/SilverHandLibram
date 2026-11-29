@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.3.0 (Step 5).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing** and **Lessons** tabs work.
+Status: **0.4.0 (Step 6).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing**, **SP Test** and **Lessons** tabs work.
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
@@ -40,7 +40,7 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 | **Healing** | Healing per mana and healing per second for every heal and rank you know ✅ | Step 4 |
 | **Tank** | Armor, defense, dodge, parry, block, avoidance | Step 8 |
 | **Sim Lab** | Try stats and items; your own stat weights | Step 7 |
-| **SP Test** | How much spell power each attack really gets | Step 6 |
+| **SP Test** | How much spell power each Seal, strike, spell and heal really gets ✅ | Step 6 |
 | **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
 | **Lessons** | Simple guides: Seals, Judgement, seal twisting, hit and crit, mana, stats ✅ | Step 5 |
 
@@ -68,6 +68,18 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 - 🔶 Guesses for now: 14 attack power = 1 DPS, Seal of Command goes off 7 times a minute, Seal damage
   can't crit, Judgement crits for double.
 - The **What is a Seal?** button opens the lesson.
+
+## SP Test tab
+
+Measures how much of your spell power (or bonus healing) each thing really gets in Forever.
+
+1. Press **1. Read Before**. It saves every tooltip number and your spell power.
+2. Put on (or take off) gear with spell power or healing. The bigger the change, the more exact.
+3. Press **2. Read After**. Each row shows the change in the tooltip ÷ the change in spell power.
+4. Press **Save results** to keep the good ones. The Sim Lab uses them for stat weights.
+
+It works because Forever's tooltips already include your spell power. No fighting needed.
+Seal of Righteousness also shows what the game files say (🟡) so you can see if they're right.
 
 ## Lessons tab
 

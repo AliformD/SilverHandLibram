@@ -7,7 +7,7 @@
 
 local ADDON, ns = ...
 ns.ADDON = ADDON
-ns.VERSION = "0.3.0"
+ns.VERSION = "0.4.0"
 
 -- Colors as WoW color codes ("|cff" + red green blue in hex). "|r" ends a color.
 ns.PINK = "|cfff58cba"   -- the Paladin class color
