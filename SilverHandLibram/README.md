@@ -2,8 +2,8 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.1.0, the starter version (Step 3).** The window, tabs, minimap button and `/shl check` work.
-The tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
+Status: **0.2.0 (Step 4).** The window, minimap button, `/shl check`, and the **Spells** and **Healing** tabs work.
+The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
 
@@ -33,16 +33,29 @@ The sections are the round icon buttons down the left side. Drag the grip in the
 corner to make the window bigger or smaller. Right-click the grip to go back to normal size.
 Each page has one short line at the bottom in the spirit of the Silver Hand.
 
-| Tab | What it will show | Built in |
+| Tab | What it shows | Built in |
 |-----|-------------------|----------|
 | **Seals** | Every Seal you know, what Judging it does, and which is best for you | Step 5 |
-| **Spells** | Damage per mana for every attack and rank | Step 4 |
-| **Healing** | Heal per mana for every heal and rank | Step 4 |
+| **Spells** | Damage per mana and damage per second for every attack and rank you know ✅ | Step 4 |
+| **Healing** | Healing per mana and healing per second for every heal and rank you know ✅ | Step 4 |
 | **Tank** | Armor, defense, dodge, parry, block, avoidance | Step 8 |
 | **Sim Lab** | Try stats and items; your own stat weights | Step 7 |
 | **SP Test** | How much spell power each attack really gets | Step 6 |
 | **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
 | **Lessons** | Simple guides to Seals, Judgement and seal twisting | Step 5 |
+
+## Spells and Healing tabs
+
+- Three boxes at the top: your spell power (or bonus healing), the best per mana, and the fastest.
+- Below: every spell, every rank you know. Columns: mana, % of your mana bar, average damage or
+  healing per cast, **per mana** (the gold bar), and per second.
+- **Green tick** = most per mana. **Grey** = a low rank that is cheap but too slow (under half the
+  per-second of that spell's top rank), so it can't be "best".
+- **Hover a row** to see the math step by step, plus how many casts one full mana bar gives you.
+- **Click a spell's name** to fold its ranks away. "Collapse all" / "Expand all" at the bottom.
+- The numbers come from the spell tooltips, which already include your spell power in Forever.
+  Miss, dodge and crit size are old Classic rules 🔶 for now (in `Math/HitCrit.lua`, easy to change).
+- Lay on Hands is shown but never picked as "best", because it uses all your mana.
 
 ## Commands
 
