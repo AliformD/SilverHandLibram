@@ -262,7 +262,7 @@ for word, id in pairs(words) do
   for other, page in pairs(F.pages) do
     if other ~= id then check(not page:IsShown(), id .. " hides " .. other) end
   end
-  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true, simlab = true, tank = true }
+  local built = { spells = true, healing = true, seals = true, lessons = true, coef = true, simlab = true, tank = true, inspect = true }
   if not built[id] then
     check(F.pages[id].comingSoon and F.pages[id].comingSoon._text:match("^Coming in Step %d+$"), id .. " says when it's coming")
   else
@@ -792,6 +792,103 @@ check(math.abs(wb.blockv.gain) < 1e-9, "no shield: block value does nothing")
 check(SM.PawnString(w):find("Stamina=1.00", 1, true), "Prot Pawn scale")
 sl.modeButtons.ret._scripts.OnClick()
 check(sl.sliders.sp:IsShown() and not sl.sliders.sta:IsShown(), "Ret shows its own sliders again")
+
+---------------------------------------------------------------------------
+-- Step 10: Inspect tab
+---------------------------------------------------------------------------
+local INS = ns.Inspect
+shl("inspect")
+local it = F.pages.inspect
+check(it:IsShown() and it.list and it.comingSoon == nil, "Inspect is a real tab now")
+rows = rowsOf(it)
+check(rows[1].data.header:find("Target a player", 1, true) and it.message == nil, "nothing inspected yet")
+
+-- No target.
+TARGET = nil
+function UnitExists(u) return u == "player" or (u == "target" and TARGET ~= nil) end
+function UnitIsPlayer(u) return u == "player" or TARGET ~= nil end
+function UnitIsUnit(a, b) return a == b end
+function CanInspect() return true end
+function CheckInteractDistance() return true end
+function UnitGUID(u) return u == "target" and TARGET and TARGET.guid or "Player-1" end
+local asked
+function NotifyInspect(u) asked = u end
+local opened
+function ChatFrame_OpenChat(text) opened = text end
+it.inspect._scripts.OnClick()
+check(INS.status:find("Target a player first", 1, true), "no target: says so")
+
+-- Target a level 20 Paladin with a slow two-hander.
+TARGET = { guid = "Player-2", name = "Uthred", level = 20 }
+local oldName, oldLevel, oldClass = UnitName, UnitLevel, UnitClass
+UnitName = function(u) if u == "target" then return TARGET.name end return oldName(u) end
+UnitLevel = function(u) if u == "target" then return TARGET.level end return oldLevel(u) end
+UnitClass = function(u) return "Paladin", "PALADIN" end
+local oldLink, oldInv = GetInventoryItemLink, C_TooltipInfo.GetInventoryItem
+local TGEAR = {
+  [1] = { "Helm of the Squire", "+4 Strength", "+6 Stamina", "120 Armor" },
+  [16] = { "Test Greataxe", "40 - 60 Damage", "Speed 3.60", "+5 Strength", "Equip: Increases spell power by 7." },
+}
+GetInventoryItemLink = function(u, slot)
+  if u == "target" then return TGEAR[slot] and ("|Hitem:" .. slot .. "|h[" .. TGEAR[slot][1] .. "]|h") end
+  return oldLink(u, slot)
+end
+C_TooltipInfo.GetInventoryItem = function(u, slot)
+  if u == "target" then
+    local g = TGEAR[slot]; if not g then return nil end
+    local lines = {}
+    for _, l in ipairs(g) do
+      local a, b = l:match("^(%d+ %- %d+ Damage)"), nil
+      lines[#lines + 1] = { leftText = l }
+    end
+    return { lines = lines }
+  end
+  return oldInv(u, slot)
+end
+it.inspect._scripts.OnClick()
+check(asked == "target" and INS.status:find("Inspecting Uthred", 1, true), "asks the game to inspect")
+fire("INSPECT_READY", "Player-9")
+check(INS.profile == nil, "ignores answers about other players")
+fire("INSPECT_READY", "Player-2")
+local ip = INS.profile
+check(ip and ip.name == "Uthred" and ip.isPaladin and INS.status:find("Inspected Uthred", 1, true), "reads the inspected player")
+check(ip.gear.str == 9 and ip.gear.sta == 6 and ip.gear.sp == 7 and ip.gear.armor == 120, "adds up their gear (9 Str, 6 Sta, 7 SP, 120 armor)")
+check(ip.weapon and ip.weapon.min == 40 and ip.weapon.speed == 3.6, "reads their weapon")
+check(ip.talents == nil, "talents unreadable here: nil, no crash")
+rows = rowsOf(it)
+local heads2 = {}
+for _, r in ipairs(rows) do
+  if r.data.header then heads2[#heads2 + 1] = r.data.header end
+  if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end
+end
+check(table.concat(heads2, "|"):find("Seals with their weapon", 1, true) and table.concat(heads2, "|"):find("What they wear", 1, true),
+  "shows Seals, gear stats, talents and items")
+check(it.chips[2].value._text:find("Command", 1, true), "slow 3.6 weapon: Seal of Command is best")
+check(it.message and #it.message <= 255 and it.message:find("Uthred", 1, true) and it.message:find("Command", 1, true), "chat message: " .. tostring(it.message))
+it.post._scripts.OnClick()
+check(opened == it.message, "Post to chat puts it in your chat box (you press Enter)")
+
+-- Your own character.
+TARGET.guid = "Player-1"
+UnitIsUnit = function(a, b) return true end
+it.inspect._scripts.OnClick()
+check(INS.status:find("That's you", 1, true), "inspecting yourself: says so")
+-- Timeout.
+UnitIsUnit = function(a, b) return a == b end
+TARGET.guid = "Player-3"
+it.inspect._scripts.OnClick()
+for _, fn in ipairs(PENDING or {}) do fn() end
+PENDING = {}
+check(INS.status:find("No answer", 1, true), "no answer from the game: says so")
+
+-- Message length limit.
+local long = { name = string.rep("A", 40), level = 60, weapon = { min = 100, max = 200, speed = 3.8 },
+  gear = { str = 120, agi = 40, sta = 150, int = 80, sp = 200, heal = 300, ap = 140, crit = 5, hit = 6, def = 40 } }
+check(#INS.Message(long, nil) <= 255, "chat message stays under 255 letters")
+
+UnitName, UnitLevel, UnitClass = oldName, oldLevel, oldClass
+GetInventoryItemLink, C_TooltipInfo.GetInventoryItem = oldLink, oldInv
+TARGET = nil
 
 ---------------------------------------------------------------------------
 -- Libram Export helper
