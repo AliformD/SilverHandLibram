@@ -182,22 +182,33 @@ function SD.ReadRank(spellID, sub)
     return r
 end
 
--- Every rank you know of one spell, lowest rank first.
+-- Every rank you know of a spell (by its name), lowest rank first.
 local cache
-function SD.Ranks(key)
+function SD.RanksOf(name)
     cache = cache or {}
-    if cache[key] then return cache[key] end
-    local spell = SD.BY_KEY[key]
-    if not spell then return {} end
+    if cache[name] then return cache[name] end
     local book = SD.book or spellbook()
     SD.book = book
     local list = {}
-    for _, e in ipairs(book[spell.name] or {}) do
+    for _, e in ipairs(book[name] or {}) do
         list[#list + 1] = SD.ReadRank(e.id, e.sub)
     end
     table.sort(list, function(a, b) return a.rank < b.rank end)
-    cache[key] = list
+    cache[name] = list
     return list
+end
+
+-- Same, by the short key from SD.SPELLS ("HS", "HL"...).
+function SD.Ranks(key)
+    local spell = SD.BY_KEY[key]
+    if not spell then return {} end
+    return SD.RanksOf(spell.name)
+end
+
+-- Your highest rank of a spell, or nil if you don't know it.
+function SD.Top(name)
+    local list = SD.RanksOf(name)
+    return list[#list]
 end
 
 -- Forget what was read (after you learn a spell, level up, or change gear).
