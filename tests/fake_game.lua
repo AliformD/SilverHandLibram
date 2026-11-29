@@ -97,10 +97,11 @@ function GetCritChance() return 4.9 end
 function GetSpellCritChance() return 4.9 end
 function GetHitModifier() return 1 end
 function GetSpellHitModifier() return 1 end
--- GetRangedHitModifier is left out on purpose: the check must say "missing", not crash.
+function GetRangedHitModifier() return 1 end
 function GetExpertise() return 0 end
 function UnitArmor() return 314, 314, 314, 0, 0 end
-function UnitDefense() return 25, 0 end
+-- UnitDefense is left out on purpose: Forever doesn't have it (Angel's export,
+-- 2026-11-29). The check must say "missing", not crash.
 function GetDodgeChance() return 4.1 end
 function GetParryChance() return 0 end
 function GetBlockChance() return 0 end
@@ -257,8 +258,8 @@ CHAT = {}
 shl("check")
 check(chatHas("16001"), "check shows the interface number")
 check(chatHas("level 6 Dwarf PALADIN"), "check shows level, race and class")
-check(chatHas("Defense (base / bonus)") and chatHas("25 / 0"), "check reads defense")
-check(chatHas("Hit chance (ranged, for Judgement)") and chatHas("missing"), "a missing function says missing")
+check(chatHas("Hit chance (ranged, for Judgement)") and chatHas("Dodge %") and chatHas("4.1"), "check reads ranged hit and dodge")
+check(chatHas("Defense (base / bonus)") and chatHas("missing"), "a missing function (UnitDefense) says missing")
 check(chatHas("Holy Strike Rank 1 (id 77100, 5 mana)"), "finds Holy Strike in the spellbook")
 check(chatHas("25% weapon damage plus an additional 2 to 4"), "reads the Holy Strike tooltip")
 check(chatHas("Seal of Fury:") and chatHas("not learned yet"), "spells you don't have say not learned")
@@ -300,10 +301,10 @@ check(chatHas("all done"), "export finishes")
 local ex = LibramExportDB.exports.default
 check(ex and ex.player.class == "PALADIN" and ex.player.level == 6, "export saves the player")
 check(#ex.spellbook == 4, "export saves 4 spells")
-check(ex.stats.defense[1] == 25, "export saves defense")
+check(ex.stats.defense == nil and #ex.errors >= 1, "missing UnitDefense is noted, not a crash")
 check(ex.stats.dodge[1] == 4.1, "export saves dodge")
 check(ex.stats.armor[1] == 314, "export saves armor")
-check(ex.stats.rangedHit == nil, "missing ranged hit is just left out")
+check(ex.stats.rangedHit[1] == 1, "export saves ranged hit")
 local hs
 for _, s in ipairs(ex.spellbook) do if s.name == "Holy Strike" then hs = s end end
 check(hs and hs.costs[1].cost == 5, "Holy Strike mana saved")
