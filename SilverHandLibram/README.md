@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.5.0 (Step 7).** The window, minimap button, `/shl check`, and the **Seals**, **Spells**, **Healing**, **Sim Lab**, **SP Test** and **Lessons** tabs work.
+Status: **0.6.0 (Step 8).** Everything works except the **Inspect** tab (Step 10).
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
@@ -38,8 +38,8 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 | **Seals** | Every Seal: what it adds per swing, what Judging it does, mana and damage per minute, and which is best for you ✅ | Step 5 |
 | **Spells** | Damage per mana and damage per second for every attack and rank you know ✅ | Step 4 |
 | **Healing** | Healing per mana and healing per second for every heal and rank you know ✅ | Step 4 |
-| **Tank** | Armor, defense, dodge, parry, block, avoidance | Step 8 |
-| **Sim Lab** | Try stats and items; your own stat weights for Ret and Holy (Prot comes with the Tank tab) ✅ | Step 7 |
+| **Tank** | Armor, defense, dodge, parry, block, avoidance, effective health, tank spells ✅ | Step 8 |
+| **Sim Lab** | Try stats and items; your own stat weights for Ret, Holy and Prot ✅ | Steps 7-9 |
 | **SP Test** | How much spell power each Seal, strike, spell and heal really gets ✅ | Step 6 |
 | **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
 | **Lessons** | Simple guides: Seals, Judgement, seal twisting, hit and crit, mana, stats ✅ | Step 5 |
@@ -69,13 +69,23 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
   can't crit, Judgement crits for double.
 - The **What is a Seal?** button opens the lesson.
 
+## Tank tab
+
+- Your armor, Defense, dodge, parry, block and block value, from the game.
+- What they mean against a monster your level: how much armor takes off, miss + dodge + parry,
+  chance to be crit, swings to kill you, and **effective health** (raw damage it takes to kill you).
+- The old Classic boss targets (440 Defense, 102.4%) are shown grey as a **guide only** 🔶.
+- Forever has no `UnitDefense`, so Defense is an estimate (5 × your level) until we find another way.
+- Your tank spells (Righteous Fury, Seal of Fury, Holy Shield...) with what they do.
+
 ## Sim Lab tab
 
-- Pick **Ret (damage)** or **Holy (healing)** at the top.
+- Pick **Ret** (damage), **Holy** (healing) or **Prot** (toughness) at the top. Each shows its own sliders.
 - Move a slider to add or take away a stat. Or **shift-click any item** (bags, chat, loot) while the
   Sim Lab is open: its stats go on the sliders (minus the item you wear there), and a weapon is swapped in.
 - Ret shows damage per second on one monster: weapon swings + your best Seal with Judgement + Holy Strike.
 - Holy shows healing in one 3 minute fight: your best heal for your mana, until time or mana runs out.
+- Prot shows effective health (Tank tab math), with Stamina = 1.00 in the weights.
 - **Stat weights**: how much 1 point of each stat is worth to YOU (Strength = 1.00 for Ret,
   Healing = 1.00 for Holy). Click the **Pawn scale** row to copy it for the Pawn addon.
 - Spell power uses your **SP Test** results if you saved any, otherwise a guess 🟡.
