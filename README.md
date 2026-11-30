@@ -4,7 +4,7 @@ A World of Warcraft: Forever addon for Paladins (Holy, Protection and Retributio
 It will read your stats, gear and talents and show your best Seal, damage and healing per mana,
 tank numbers, stat weights, a Sim Lab, a spell power test and an inspect tool, all inside the game.
 
-Status: **0.6.0 (Step 8).** The addon is in [`SilverHandLibram/`](SilverHandLibram/README.md). Every tab works except Inspect (Step 10).
+Status: **0.7.0 (Step 10).** The addon is in [`SilverHandLibram/`](SilverHandLibram/README.md). Every tab works.
 The helper addon [`tools/LibramExport`](tools/LibramExport/README.md) saves your tooltips to a file (`/shlx`).
 Test outside the game with `lua5.1 tests/fake_game.lua`.
 

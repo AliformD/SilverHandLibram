@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.6.0 (Step 8).** Everything works except the **Inspect** tab (Step 10).
+Status: **0.7.0 (Step 10).** Every tab works. Next: testing in game, then talents in the math (level 10+) and the Unsealed Wrath helper (level 40).
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install
@@ -41,7 +41,7 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 | **Tank** | Armor, defense, dodge, parry, block, avoidance, effective health, tank spells ✅ | Step 8 |
 | **Sim Lab** | Try stats and items; your own stat weights for Ret, Holy and Prot ✅ | Steps 7-9 |
 | **SP Test** | How much spell power each Seal, strike, spell and heal really gets ✅ | Step 6 |
-| **Inspect** | Another Paladin's gear, talents and best Seal | Step 10 |
+| **Inspect** | Another player's weapon, best Seal for it, gear stats, items and talents; post to chat ✅ | Step 10 |
 | **Lessons** | Simple guides: Seals, Judgement, seal twisting, hit and crit, mana, stats ✅ | Step 5 |
 
 ## Spells and Healing tabs
@@ -77,6 +77,15 @@ Each page has one short line at the bottom in the spirit of the Silver Hand.
 - The old Classic boss targets (440 Defense, 102.4%) are shown grey as a **guide only** 🔶.
 - Forever has no `UnitDefense`, so Defense is an estimate (5 × your level) until we find another way.
 - Your tank spells (Righteous Fury, Seal of Fury, Holy Shield...) with what they do.
+
+## Inspect tab
+
+1. Target another player (best: a Paladin) and press **Inspect target**.
+2. You see their weapon, which Seal works best with it (using your Seal ranks), the stats on their
+   gear, each item they wear, and their talents if the game shares them 🔶.
+3. **Post to chat** puts a short summary in your chat box. You press Enter to send it.
+
+The game doesn't tell addons another player's full stats, so only what's written on their items is added up.
 
 ## Sim Lab tab
 
