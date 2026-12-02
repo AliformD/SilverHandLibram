@@ -204,7 +204,7 @@ function T.Update(page)
             rows[#rows + 1] = { name = name, sub = sub, icon = icon,
                 cols = { f(a, dec) .. unit, f(b, dec) .. unit, diffText(a, b) } }
         end
-        line("Health", "Stamina gives 10 each 🟡", "Interface\\Icons\\Spell_Holy_WordFortitude", c.health, cw.health, 0)
+        line("Health", "Stamina gives 15 each above 20 ✅", "Interface\\Icons\\Spell_Holy_WordFortitude", c.health, cw.health, 0)
         line("Armor", "takes this much off each hit", "Interface\\Icons\\INV_Shield_06", c.armorPct, cw.armorPct, 1, "%")
         line("Avoidance", "miss + dodge + parry", "Interface\\Icons\\Spell_Nature_Invisibilty", c.avoid, cw.avoid, 1, "%")
         line("Chance to be crit", "Defense lowers it", "Interface\\Icons\\Ability_Defend", c.critAgainst, cw.critAgainst, 1, "%")

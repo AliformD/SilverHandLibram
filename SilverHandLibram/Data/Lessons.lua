@@ -110,6 +110,7 @@ Lower ranks of a spell cost less. Sometimes they're better per mana! The Healing
 
 # Getting mana back
 🎮 At level 6 you get about 5.75 mana a second when you're NOT casting, and none while casting. So pausing between casts helps.
+Drinks give 25% more mana since the Dec 1 hotfix ✅, so sitting to drink is quicker now. Food, bandages and healing potions heal 25% more too ✅.
 Later: Seal of Wisdom, the Holy talent Illumination (heal crits give mana back ✅), and the Ret talent Sanctified Judgement (Judgement can give back up to 60% of your Seal's cost ✅).]] },
 
 { id = "stats", title = "Stats for a Paladin", icon = "Interface\\Icons\\INV_Misc_Book_11",
@@ -125,7 +126,7 @@ Almost every Paladin attack is Holy damage, and Holy damage gets stronger with s
 # What each stat does (🟡 sites, 🧪 not tested yet)
 • Strength: attack power (bigger swings, bigger Holy Strike).
 • Agility: a bit of melee crit and armor.
-• Stamina: health.
+• Stamina: health. Since the Dec 1 hotfix, each point above your first 20 gives 15 health (it was 10) ✅. Outdoor monsters also hit 20% harder now, so Stamina matters more.
 • Intellect: mana, and a bit of spell crit.
 • Spirit: mana back over time when you're not casting.
 • Hit and crit: see the "Hit, miss and crit" lesson. In Forever, hit and crit from gear count for melee AND spells ✅.

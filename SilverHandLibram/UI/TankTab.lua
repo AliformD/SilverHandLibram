@@ -102,7 +102,7 @@ function T.Update(page)
     local mult = ns.db().tankHitMult or 1
     rows[#rows + 1] = {
         icon = "Interface\\Icons\\INV_Misc_Gear_01", name = "Monster hit size (click to change)",
-        sub = ("guess: %s per hit 🔶 · only changes how much a block is worth"):format(f(c.hit)),
+        sub = ("guess: %s per hit 🔶, outdoor +20%% · only changes how much a block is worth"):format(f(c.hit)),
         cols = { "×" .. f(mult, 1), "" },
         onClick = function()
             local nxt = { [0.5] = 1, [1] = 2, [2] = 0.5 }
@@ -112,6 +112,7 @@ function T.Update(page)
         tooltip = function(tt)
             tt:AddLine("How hard monsters hit", 1, 1, 1)
             tt:AddLine("Block takes a flat amount off a hit, so it's worth more against weak hits. Click to try half, normal or double.", 1, 0.82, 0, true)
+            tt:AddLine("Since the Dec 1 hotfix, outdoor monsters hit 20% harder, so the guess includes that. Monsters in level 50+ dungeons hit 10% harder. Lower level dungeons didn't change.", 0.91, 0.89, 0.78, true)
         end,
     }
 
