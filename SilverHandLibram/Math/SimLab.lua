@@ -30,7 +30,8 @@ S.RULES = {
     agiPerCrit = 20,       -- 🟡 20 Agility = 1% melee crit (used if the game can't tell us)
     intPerCrit = 54,       -- 🟡 54 Intellect = 1% spell crit (used if the game can't tell us)
     manaPerInt = 15,       -- ☑️ 1 Intellect = 15 mana
-    healthPerSta = 10,     -- 🟡 1 Stamina = 10 health
+    healthPerSta = 15,     -- ✅ Forever hotfix (Dec 1): 1 Stamina = 15 health (was 10)
+    staNoHealth = 20,      -- ✅ ...but only Stamina above the first 20 gives health
     fightSeconds = 180,    -- 🔶 Holy mode: one fight is 3 minutes
 }
 
@@ -128,6 +129,15 @@ end
 -- plain-words lines explaining what changed.
 --   add    = { str = 10, crit = 1, ... } (any key from S.STATS, plus sta, spi)
 --   weapon = optional { min, max, speed } to try a different weapon
+-- Health from changing your Stamina by "add". Only Stamina above the first
+-- 20 gives health (15 each). If we don't know your Stamina, every point counts.
+function S.StaminaHealth(sta, add)
+    local R = S.RULES
+    if not sta then return add * R.healthPerSta end
+    local function hp(s) return math.max(0, s - R.staNoHealth) * R.healthPerSta end
+    return hp(sta + add) - hp(sta)
+end
+
 function S.Apply(p, add, weapon)
     local R = S.RULES
     local q, why = {}, {}
@@ -180,8 +190,9 @@ function S.Apply(p, add, weapon)
     local manaAdd = (add.int or 0) * R.manaPerInt
     q.mana = (p.mana or 0) + manaAdd
     if manaAdd ~= 0 then note(("%s Intellect × %d = %s mana"):format(f(add.int), R.manaPerInt, f(manaAdd))) end
-    q.health = (p.health or 0) + (add.sta or 0) * R.healthPerSta
-    if (add.sta or 0) ~= 0 then note(("%s Stamina × %d = %s health"):format(f(add.sta), R.healthPerSta, f(add.sta * R.healthPerSta))) end
+    local hpAdd = S.StaminaHealth(p.sta, add.sta or 0)
+    q.health = (p.health or 0) + hpAdd
+    if (add.sta or 0) ~= 0 then note(("%s Stamina = %s health (15 per point above the first 20)"):format(f(add.sta), f(hpAdd))) end
     q.mp5 = (p.mp5 or 0) + (add.mp5 or 0)
 
     -- Tank numbers (🔶 Classic rules, in Math/Tank.lua).

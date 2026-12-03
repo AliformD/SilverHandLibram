@@ -305,9 +305,14 @@ From The Earthen Shrink research (Forever, ✅ unless tagged):
 | Strength | 2 attack power | 🟡 🧪 |
 | Agility | crit (1% per 20) and 2 armor | 🟡 🧪 |
 | Intellect | 15 mana, spell crit (1% per 54) | ☑️ / 🟡 🧪 |
-| Stamina | 10 health | 🟡 🧪 |
+| Stamina | 15 health per point above the first 20 (was 10; hotfix Dec 1) | ✅ |
 | Defense | 0.04% dodge, parry, block and miss | 🔶 🧪 |
 | Strength | Block value (1 per 20 Strength) | 🔶 🧪 |
+
+**Hotfix, Dec 1 2026** (✅ Blizzard patch notes, Angel's screenshot):
+- Stamina gives 15 health per point above 20 (was 10). The Sim Lab uses this.
+- Food, bandages and healing potions (including rejuvenation and discolored potions) heal 25% more. Drinks give 25% more mana. The addon doesn't use these numbers yet.
+- 🎮 Angel's summary of the same hotfix: outdoor monsters hit 20% harder, monsters in level 50+ dungeons 10% harder, lower dungeons unchanged. The Tank tab's monster hit guess now includes the outdoor +20%.
 
 Like the Shaman addon, we mostly **don't need these**. The game tells the addon your final totals. We only need them for "what if?" in the Sim Lab.
 

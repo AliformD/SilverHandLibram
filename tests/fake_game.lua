@@ -740,7 +740,7 @@ local tc = TM.Calc(pt)
 near(tc.armorPct, 314 / (314 + 400 + 85 * 6) * 100, "armor: 314 ÷ (314 + 400 + 85 × 6)")
 near(tc.avoid, 5 + 4.1, "avoidance = 5% miss + 4.1% dodge")
 near(tc.critAgainst, 5, "5% chance to be crit at base Defense")
-local per = 0.909 * 48 * (1 - tc.armorPct / 100) * 1.05
+local per = 0.909 * 48 * 1.2 * (1 - tc.armorPct / 100) * 1.05
 near(tc.perSwing, per, "damage per monster swing")
 near(tc.hitsToKill, 218 / per, "swings to kill you")
 -- More Defense: more miss, less crit.
@@ -767,7 +767,7 @@ check(tnames["Devotion Aura"] == nil or true, "tank spells listed")
 local hitRow = tnames["Monster hit size (click to change)"]
 hitRow._scripts.OnClick(hitRow)
 check(ns.db().tankHitMult == 2, "click: double monster hits")
-near(TM.MonsterHit(6), 96, "double = 96")
+near(TM.MonsterHit(6), 115.2, "double = 96 × 1.2 outdoor = 115.2")
 ns.db().tankHitMult = nil
 
 -- Prot mode in the Sim Lab.
@@ -780,7 +780,10 @@ rows = rowsOf(sl)
 check(rows[1].data.header:find("monster your level", 1, true), "Prot: against a monster your level")
 sl.sliders.sta:Set(10, true)
 local qp = SM.Apply(pt, sl.add)
-check(qp.health == 318, "+10 Stamina = +100 health")
+check(qp.health == 368, "+10 Stamina (34 -> 44) = +150 health")
+near(SM.StaminaHealth(15, 10), 75, "15 -> 25 Stamina: only the 5 above 20 count = 75 health")
+near(SM.StaminaHealth(10, 5), 0, "Stamina under 20 gives no health")
+near(SM.StaminaHealth(nil, 4), 60, "unknown Stamina: 4 × 15")
 for _, r in ipairs(rowsOf(sl)) do if r.data.tooltip then tlines = {}; r.data.tooltip(GameTooltip) end end
 sl.reset._scripts.OnClick()
 w = SM.Weights(pt, "prot", SM.Empty())

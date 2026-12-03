@@ -2,7 +2,7 @@
 
 A Paladin helper for World of Warcraft: Forever. Type `/shl` in game to open it.
 
-Status: **0.7.0 (Step 10).** Every tab works. Next: testing in game, then talents in the math (level 10+) and the Unsealed Wrath helper (level 40).
+Status: **0.7.1 (Step 10 + Dec 1 Stamina hotfix).** Every tab works. Next: testing in game, then talents in the math (level 10+) and the Unsealed Wrath helper (level 40).
 The other tabs say "Coming in Step N" until they are built. See [docs/plan.md](../docs/plan.md) for the order.
 
 ## Install

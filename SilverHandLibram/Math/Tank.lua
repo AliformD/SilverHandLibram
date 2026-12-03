@@ -34,12 +34,14 @@ T.RULES = {
     armorPerAgi = 2,       -- 🟡 1 Agility = 2 armor
     strPerBlock = 20,      -- 🔶 20 Strength = 1 block value
     hitPerLevel = 8,       -- 🔶 a monster your level hits for about 8 × level (only matters for block)
+    outdoorHit = 1.2,      -- 🎮 Forever hotfix (Dec 1): outdoor monsters hit 20% harder.
+                           --    (Level 50+ dungeons: 10% harder. Lower dungeons: no change.)
 }
 
 -- How hard we guess a monster hits (block value takes a flat amount off).
 function T.MonsterHit(level)
     local mult = ns.db().tankHitMult or 1
-    return math.max(20, (level or 1) * T.RULES.hitPerLevel) * mult
+    return math.max(20, (level or 1) * T.RULES.hitPerLevel) * T.RULES.outdoorHit * mult
 end
 
 -- % of a hit your armor takes away, against a monster of this level.
